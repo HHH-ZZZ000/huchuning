@@ -1,0 +1,3 @@
+# Preserve binary documents on Windows checkouts.
+*.pdf binary
+*.docx binary

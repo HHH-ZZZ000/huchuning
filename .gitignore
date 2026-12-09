@@ -1,0 +1,33 @@
+# Local unredacted reference originals
+/docs/references/卫安哨_项目主规格与未来开发指南.docx
+/docs/references/卫安哨_个人项目构思历程与开发规划说明.pdf
+
+# Credentials and private captures
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+secrets/
+credentials/
+private/
+raw/
+captures/
+/data/*
+!/data/README.md
+sdkconfig.local
+
+# Build output, caches and local editor state
+build/
+dist/
+.pio/
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*
