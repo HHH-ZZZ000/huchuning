@@ -15,3 +15,7 @@
 [开发日志](logs/DEVELOPMENT_LOG.md) · [版本记录](CHANGELOG.md) · [早期答辩 PPT](卫安哨.pptx)
 
 [硬件](hardware/README.md) · [固件](firmware/README.md) · [算法](algorithm/README.md) · [数据](data/README.md) · [测试](tests/README.md)
+
+### 2026-12-16 · 交互模块参考验证
+
+新增[设备故障提醒去重](algorithm/faultReceiver.mjs)和[运行记录](tests/README.md)。Node.js 合成输入测试 3/3 通过。项目仍处于 P0，未连接雷达、ESP32 或手机，原有硬件方案不变。
