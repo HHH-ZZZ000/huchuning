@@ -1,5 +1,5 @@
 /**
- * WAS reference receiver for synthetic equipment faults, with no radio or push access.
+ * MA reference receiver for synthetic equipment faults, with no radio or push access.
  * Adapted from IMU VisualEventLog.identity / suppression / shown.
  * Each source must issue a persistent ascending sequence per device and fault.
  */

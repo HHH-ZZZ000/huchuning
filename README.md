@@ -1,4 +1,4 @@
-# 卫安哨——独居老人卫生间智能行为感知与跌倒预警装置
+# 沐安——智能卫浴安全监测装置
 
 是一款面向独居老人的智能卫浴安全监测装置，它通过毫米波雷达持续感知老人的运动状态，再结合轻量级AI模型进行分析，判断是弯腰、蹲下还是疑似跌倒的状态，若结果是跌倒就及时发送预警到家属的手机上，为老人的生命安全提供保障的同时也降低误报的情况。完整产品保留独立求助按钮和故障提示。
 
@@ -12,7 +12,7 @@
 
 ## 研发记录
 
-[开发日志](logs/DEVELOPMENT_LOG.md) · [版本记录](CHANGELOG.md) · [早期答辩 PPT](卫安哨.pptx)
+[开发日志](logs/DEVELOPMENT_LOG.md) · [版本记录](CHANGELOG.md) · [早期答辩 PPT](沐安.pptx)
 
 [硬件](hardware/README.md) · [固件](firmware/README.md) · [算法](algorithm/README.md) · [数据](data/README.md) · [测试](tests/README.md)
 

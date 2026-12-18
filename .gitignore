@@ -1,6 +1,6 @@
 # Local unredacted reference originals
-/docs/references/卫安哨_项目主规格与未来开发指南.docx
-/docs/references/卫安哨_个人项目构思历程与开发规划说明.pdf
+/docs/references/*_项目主规格与未来开发指南.docx
+/docs/references/*_个人项目构思历程与开发规划说明.pdf
 
 # Credentials and private captures
 .env

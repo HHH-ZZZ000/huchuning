@@ -10,7 +10,7 @@ test("one simulated notification per fault episode, no resurrection after recove
   const receiver = new FaultReceiver();
   const inputs = [msg(1), msg(1), msg(2), msg(4,"resolved"), msg(3), msg(5)];
   const results = inputs.map(input => receiver.receive(input));
-  console.log("WAS reference", results.map(r => r.reason).join(" -> "));
+  console.log("MA reference", results.map(r => r.reason).join(" -> "));
   assert.deepEqual(results.map(r => r.reason), ["new_fault","duplicate","ongoing","resolved","late","new_fault"]);
   assert.deepEqual(results.map(r => r.notify), [true,false,false,false,false,true]);
 });
