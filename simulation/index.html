@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>沐安 · AI 智能感知仿真实验室</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/lab.css">
+</head>
+<body data-page="board">
+<header>
+  <div class="brand"><svg viewBox="0 0 54 32" aria-hidden="true"><path fill="currentColor" d="M0 28 14 3l11 19 7-12 4 7-7 11h-9l-6-11-6 11zM27 12l5-9h5l14 25h-9L34 14l-3 5z"/></svg>沐安<span>AI 智能感知仿真实验室</span></div>
+  <nav><button data-page="board" data-icon="chip" class="on">硬件总览</button><button data-page="link" data-icon="radio">通信演示</button><button data-page="sense" data-icon="scan">感知仿真</button></nav>
+  <div class="status"><i></i>仿真模式<button data-icon="help" aria-label="模型与仿真说明" id="help"></button></div>
+</header>
+<main>
+  <div id="viewport"><canvas id="world" aria-label="三维实验场景"></canvas>
+    <div id="annotations"><svg></svg></div>
+    <div id="notice"></div>
+    <svg id="axes" viewBox="-48 -48 96 96" aria-hidden="true"></svg>
+    <div id="zoom" class="tray">
+      <button data-icon="minus" aria-label="缩小" id="less"></button><output id="percent">100%</output><button data-icon="plus" aria-label="放大" id="more"></button>
+      <b></b><button data-icon="reset" aria-label="重置视图" id="reset"></button>
+      <button data-icon="turn" aria-label="自动旋转" id="turn"></button><b></b>
+      <button data-icon="tag" aria-label="切换引线标注" id="tags" class="ink"></button><button data-icon="eye" aria-label="查看商品原图" id="photo"></button>
+    </div>
+    <div id="linkOverlay" hidden>
+      <div class="linkTitle"><h2>UART 目标数据传输</h2><p>逻辑链路仿真 · 未连接串口</p></div>
+      <div id="tx"><strong>HLK-LD6004</strong><small>目标坐标输出</small></div>
+      <div id="rx"><strong>ESP32-S3</strong><small>串口接收与解析</small></div>
+      <div class="channel"><span>UART →</span><div><i></i><i></i><i></i></div><small>115200 baud · 默认值</small></div>
+      <div id="packet" class="tray"></div>
+    </div>
+  </div>
+  <div id="tools">
+    <div class="tray" id="models"><button data-device="esp" class="on" data-icon="chip">主控板</button><button data-device="ld" data-icon="radio">毫米波雷达</button></div>
+    <div class="tray" id="views"><button data-view="front" class="on">正面</button><button data-view="back">背面</button><button data-view="explode" data-icon="layers">分层拆解</button></div>
+    <button id="full" class="tray" aria-label="全屏切换" data-icon="full"></button>
+  </div>
+  <div id="scenes" class="tray" hidden></div>
+  <aside id="results" hidden>
+    <div class="row"><h2>目标轨迹</h2><small>仿真 · 米</small></div>
+    <div id="xyz"></div>
+    <div class="row"><strong>目标高度 Z</strong><small>0 – 8 s</small></div>
+    <svg viewBox="0 0 300 104" id="chart" role="img" aria-label="目标高度曲线">
+      <path stroke="#dce5f1" stroke-dasharray="4 4" d="M30 10h262 M30 49h262 M30 88h262"/>
+      <g fill="#678" font-size="11"><text y="14">1.5</text><text y="53">0.75</text><text y="92">0</text></g>
+      <path id="curve" fill="none" stroke="#135cfa" stroke-width="2.5"/><circle id="dot" r="4" fill="#135cfa"/>
+    </svg>
+    <h2>行为判断 <small>AI 流程仿真</small></h2>
+    <ol id="flow"><li>雷达感知<span></span></li><li>数据分析<span></span></li><li>行为判断<span></span></li><li>家属预警<span></span></li></ol>
+    <p id="outcome" aria-live="polite"></p>
+  </aside>
+  <div id="playback" class="tray" hidden>
+    <button id="play" aria-label="播放或暂停"></button><button id="restart" data-icon="reset" aria-label="重新播放"></button>
+    <input aria-label="仿真时间" id="time" type="range" min="0" max="8" step="0.01" value="0"><output id="clock"></output>
+  </div>
+  <div id="loading" role="status">正在载入厂家模型…</div>
+</main>
+<footer><strong id="title">ESP32-S3 N16R8</strong><div id="hints"></div><button id="source" data-icon="open">建模依据</button></footer>
+<section id="detail" hidden><div><strong></strong><small></small></div><p></p><button id="close" data-icon="close" aria-label="关闭器件详情"></button></section>
+<dialog><div class="row"><h2>模型与仿真说明</h2><button data-icon="close" aria-label="关闭说明"></button></div><div id="info"></div></dialog>
+<script>
+  // This must run before importing modules, which browsers can block on file://.
+  const loading=document.getElementById('loading');
+  if(location.protocol==='file:'){
+    loading.textContent='无法直接打开 index.html。请关闭此页，双击 simulation 文件夹中的 start.bat，等待浏览器自动打开。';
+  }else{
+    const timer=setTimeout(()=>{
+      loading.textContent='启动超时。请检查本地服务器是否还在运行，以及 src、vendor 和 assets 文件夹是否完整，然后刷新。';
+    },30000);
+    import('./src/app.js').catch(err=>{
+      // A failed nested import can be reported as a failure of app.js itself.
+      const failed=performance.getEntriesByType('resource').find(entry=>
+        entry.responseStatus>=400 && /\/(src|vendor)\/.*\.js$/.test(entry.name));
+      const reason=failed?'模块 '+new URL(failed.name).pathname+' 请求失败，HTTP '+failed.responseStatus:err.message;
+      loading.textContent='实验室启动失败：'+reason+'。请检查启动窗口与资源文件后刷新。';
+      console.error(err);
+    }).finally(()=>clearTimeout(timer));
+  }
+</script>
+</body></html>
