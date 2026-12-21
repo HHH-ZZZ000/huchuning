@@ -1,6 +1,7 @@
 /**
  * MA reference receiver for synthetic equipment faults, with no radio or push access.
- * Adapted from IMU VisualEventLog.identity / suppression / shown.
+ * eventId identifies one synthetic fault message, not the end-to-end F07 event.
+ * The reference pattern uses VisualEventLog.identity / suppression / shown.
  * Each source must issue a persistent ascending sequence per device and fault.
  */
 const identifier = /^[A-Za-z0-9_-]{1,64}$/;

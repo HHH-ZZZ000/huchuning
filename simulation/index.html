@@ -27,7 +27,7 @@
       <div class="linkTitle"><h2>UART 目标数据传输</h2><p>逻辑链路仿真 · 未连接串口</p></div>
       <div id="tx"><strong>HLK-LD6004</strong><small>目标坐标输出</small></div>
       <div id="rx"><strong>ESP32-S3</strong><small>串口接收与解析</small></div>
-      <div class="channel"><span>UART →</span><div><i></i><i></i><i></i></div><small>115200 baud · 默认值</small></div>
+      <div class="channel"><span>UART →</span><div><i></i><i></i><i></i></div><small>115200 baud · 演示值</small></div>
       <div id="packet" class="tray"></div>
     </div>
   </div>
@@ -46,7 +46,7 @@
       <g fill="#678" font-size="11"><text y="14">1.5</text><text y="53">0.75</text><text y="92">0</text></g>
       <path id="curve" fill="none" stroke="#135cfa" stroke-width="2.5"/><circle id="dot" r="4" fill="#135cfa"/>
     </svg>
-    <h2>行为判断 <small>AI 流程仿真</small></h2>
+    <h2>行为判断 <small>合成轨迹规则仿真</small></h2>
     <ol id="flow"><li>雷达感知<span></span></li><li>数据分析<span></span></li><li>行为判断<span></span></li><li>家属预警<span></span></li></ol>
     <p id="outcome" aria-live="polite"></p>
   </aside>
@@ -54,7 +54,7 @@
     <button id="play" aria-label="播放或暂停"></button><button id="restart" data-icon="reset" aria-label="重新播放"></button>
     <input aria-label="仿真时间" id="time" type="range" min="0" max="8" step="0.01" value="0"><output id="clock"></output>
   </div>
-  <div id="loading" role="status">正在载入厂家模型…</div>
+  <div id="loading" role="status">正在载入仿真模型…</div>
 </main>
 <footer><strong id="title">ESP32-S3 N16R8</strong><div id="hints"></div><button id="source" data-icon="open">建模依据</button></footer>
 <section id="detail" hidden><div><strong></strong><small></small></div><p></p><button id="close" data-icon="close" aria-label="关闭器件详情"></button></section>

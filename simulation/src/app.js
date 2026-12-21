@@ -38,16 +38,16 @@ function configure(){
   $('#scenes').hidden=$('#results').hidden=page!=='sense';
   $('#playback').hidden=page==='board';
   $('#notice').hidden=page!=='board';
-  const title=device==='esp'?'ESP32-S3 N16R8':'HLK-LD6004 · 60 GHz';
+  const title=device==='esp'?'ESP32-S3 N16R8':'HLK-LD6004 · 60 GHz · 套装 B';
   $('#title').textContent=page==='board'?title:page==='link'?'UART · 仿真':'顶装雷达 · 仿真';
-  $('#hints').innerHTML=page==='board'?['拖拽旋转','滚轮缩放','右键平移'].map(s=>'<span>'+icon('mouse')+s+'</span>').join(''):page==='sense'?'挂高 3 m · 覆盖半径 2.5 m · 地面中心为原点 · 规则演示，未运行训练模型':'坐标为合成数据 · 非原始协议帧 · 不代表实物接线';
+  $('#hints').innerHTML=page==='board'?['拖拽旋转','滚轮缩放','右键平移'].map(s=>'<span>'+icon('mouse')+s+'</span>').join(''):page==='sense'?'假设挂高 3 m · 半径 2.5 m · 地面中心为原点 · 规则演示，未运行训练模型':'坐标为合成数据 · 非原始协议帧 · 不代表实物接线';
   view.configure(page,device,mode);
   if(page==='board')play(false);else scenario(page==='link'?0:index);
 }
 function showInfo(photo=false){
   const file=device==='esp'?'controller':view.isBack()?'radar-back':'radar';
   $('dialog h2').textContent=photo?'商品原图对照':'模型与仿真说明';
-  $('#info').innerHTML=photo?'<img alt="用户提供的京东商品参考图" src="./assets/'+file+'.jpg"><p>商品图用于外观对照。套件中的串口小板和线材未作为雷达本体建模。</p>':sources;
+  $('#info').innerHTML=photo?'<img alt="用户提供的京东商品参考图" src="./assets/'+file+'.jpg"><p>商品图仅供外观对照。测试套装 B 的 CH340 和转接线未单独建模。</p>':sources;
   $('dialog').showModal();
 }
 function bind(){
@@ -90,7 +90,7 @@ function update(){
     li.classList.toggle('done',t>=[0,1,5.8,7][i]);li.querySelector('span').textContent=status[i];
   });
   $('#outcome').classList.toggle('alert',risk);
-  const msg=notify?'模拟家属通知 · 检测到'+label+'，请确认安全。未实际发送。':risk?'发现低位风险，正在生成仿真预警。':t<5.8?'仿真分析中 · 观察 0.8 秒内的高度下降和恢复情况。':'仿真判断为'+label+'，未触发预警。';
+  const msg=notify?'模拟家属通知 · 假设未取消，检测到'+label+'，请确认安全。未实际发送。':risk?'模拟本地提示，已压缩等待时间。':t<5.8?'仿真分析中 · 观察 0.8 秒内的高度下降和恢复情况。':'仿真判断为'+label+'，未触发预警。';
   if($('#outcome').textContent!==msg)$('#outcome').textContent=msg;
 }
 let last=performance.now();

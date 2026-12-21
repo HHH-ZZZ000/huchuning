@@ -1,4 +1,5 @@
-// Injection boundary only. The demo registers no hardware or network transport.
+// Research-only adapter for separately authorized samples. No transport is registered.
+// Product notifications carry event summaries, never raw target trajectories.
 export function createPorts({decodeUART,postTargets}={}){
   return {
     ingest(bytes){

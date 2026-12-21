@@ -34,6 +34,7 @@ export function series(index){
   return Array.from({length:161},(_,i)=>({t:i/20,...motion(index,i/20).target}));
 }
 // Illustrative thresholds for synthesized trajectories only. No scene ID enters the classifier.
+// The 0.8 s drop feature and accelerated 7 s notification are demo timings only.
 export function analyze(frames,t){
   const i=Math.min(frames.length-1,Math.floor(t*20));
   const point=frames[i];
