@@ -31,16 +31,29 @@ function geometry([,positions,normals,indices]){
 }
 function assembly(){
   const root=new T.Group();
-  const layers={},occlusion=[];
-  function layer(name,offset){
+  const layers={},occlusion=[],guides=[];
+  const stroke=new T.LineDashedMaterial({color:0xd55228,transparent:true,depthWrite:false,dashSize:.58,gapSize:.38});
+  function layer(name,offset,anchors=[]){
     const g=new T.Group();
     g.userData.offset=offset;
     root.add(g); layers[name]=g;
+    if(anchors.length){
+      // Visual registration axes only. They never participate in picking or shadows.
+      const points=anchors.flatMap(([x,y])=>[new T.Vector3(x,y,0),new T.Vector3(x,y,offset)]);
+      const axes=new T.LineSegments(new T.BufferGeometry().setFromPoints(points),stroke);
+      axes.computeLineDistances();
+      axes.raycast=()=>{};
+      axes.visible=false;
+      root.add(axes);guides.push(axes);
+    }
     return g;
   }
   function explode(t){
     for(const ao of occlusion)ao.fade(t);
     for(const g of Object.values(layers))g.position.z=t*g.userData.offset;
+    stroke.opacity=T.MathUtils.smoothstep(t,.2,.85)*.84;
+    stroke.scale=t;
+    for(const axes of guides){axes.visible=t>.2;axes.scale.z=t}
   }
   return {root,layer,layers,explode,occlusion};
 }

@@ -1,48 +1,44 @@
 import * as T from '../vendor/three.module.min.js';
 import {RoundedBoxGeometry} from '../vendor/RoundedBoxGeometry.js';
-import {motion} from './simulation.js';
+import {pose} from './experiment.js';
+import {bathroom,point,contactShadow} from './bathroom.js';
 
 export function createRoom(){
   const root=new T.Group();
-  const mat=(color,opacity=1)=>new T.MeshStandardMaterial({color,roughness:.62,transparent:opacity<1,opacity,depthWrite:opacity===1,side:T.DoubleSide});
-  const white=mat(0xe7f0fd),blue=mat(0x3368d5),joint=mat(0x244778),cloth=mat(0x5a92fc);
-  const glow=new T.MeshBasicMaterial({color:0x0dc1cc});
+  const ivory=new T.MeshStandardMaterial({color:0xddd8cc,roughness:.34});
+  const joint=new T.MeshStandardMaterial({color:0x363833,roughness:.46,metalness:.42});
+  const stripe=new T.MeshStandardMaterial({color:0xda4c17,roughness:.37});
+  const glow=new T.MeshBasicMaterial({color:0xf34c17,depthTest:false,transparent:true});
   function mesh(g,m,x=0,y=0,z=0,group=root){
     const obj=new T.Mesh(g,m);obj.position.set(x,y,z);group.add(obj);return obj;
   }
-  const field=mat(0x168fff,.066);
-  mesh(new T.CylinderGeometry(2.71,2.74,.095,96),white,0,-.055,0);
-  const grid=new T.GridHelper(5.2,16,0x8eabd2,0xb3cceb);
-  const positions=grid.geometry.attributes.position;
-  for(let i=0;i<positions.count;i+=2){
-    const x=positions.getX(i),z=positions.getZ(i);
-    const horizontal=positions.getX(i)!==positions.getX(i+1);
-    const length=Math.sqrt(2.6**2-(horizontal?z:x)**2);
-    if(horizontal){positions.setX(i,-length);positions.setX(i+1,length)}
-    else{positions.setZ(i,-length);positions.setZ(i+1,length)}
+  const layout=bathroom(root);
+  const shadow=contactShadow();
+  function shade(w,d){
+    const disc=mesh(new T.PlaneGeometry(w,d),shadow);
+    disc.rotation.x=-Math.PI/2;disc.renderOrder=3;
+    return disc;
   }
-  root.add(grid);
-  const cone=mesh(new T.ConeGeometry(2.5,3,96,1,true),field,0,1.5,0);
-  const ring=mesh(new T.RingGeometry(2.48,2.5,96),mat(0x4182ef),0,.008);
-  ring.rotation.x=-Math.PI/2;
-  const sweep=mesh(new T.CircleGeometry(2.5,50,0,.55),mat(0x1379fa,.18),0,.015);
-  sweep.rotation.x=-Math.PI/2;
-  const scan=mesh(new T.RingGeometry(.985,1,80),mat(0x539dff,.5));
-  scan.rotation.x=-Math.PI/2;
-  const seat=new T.Group();root.add(seat);
-  mesh(new RoundedBoxGeometry(.5,.075,.54,2,.035),white,-.43,.43,0,seat);
-  for(const a of [-.18,.18])for(const b of [-.2,.2])mesh(new T.CylinderGeometry(.025,.03,.43),joint,a-.43,.22,b,seat);
-  const shade=mesh(new T.CircleGeometry(.49,48),mat(0x24569a,.14),0,.022);
-  shade.rotation.x=-Math.PI/2;shade.scale.y=.58;
-  const ball=(r,m)=>mesh(new T.SphereGeometry(r,24,18),m);
-  const head=ball(.135,white);head.scale.set(.96,1.18,.96);
-  const visor=ball(.103,joint);visor.scale.set(.5,.57,1.03);
-  const torso=mesh(new RoundedBoxGeometry(.265,.535,.386,4,.11),cloth);
-  const pelvis=ball(.14,joint);pelvis.scale.z=1.3;
-  const target=ball(.045,glow);
+  const floorShade=shade(1.14,.83);
+  const ball=(r,m)=>mesh(new T.SphereGeometry(r,20,14),m);
+  const head=ball(.134,ivory);head.scale.set(.96,1.18,.91);
+  const visor=ball(.098,joint);visor.scale.set(.5,.48,1.08);
+  const neck=ball(.088,joint);neck.scale.y=1.5;
+  const profile=[[.01,-.241],[.103,-.241],[.136,-.212],[.117,-.135],[.13,-.042],[.164,.116],[.156,.19],[.114,.24],[.01,.253]];
+  const torso=mesh(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),24),ivory);
+  torso.scale.set(.84,1,1.23);
+  const pelvis=ball(.133,joint);pelvis.scale.z=1.3;
+  const target=ball(.044,glow);
+  target.renderOrder=6;
   const sides=[-1,1].map(side=>{
-    const limb=(r,m)=>mesh(new T.CapsuleGeometry(r,1,6,12),m);
-    return {side,thigh:limb(.079,blue),shin:limb(.062,white),upper:limb(.055,white),lower:limb(.047,blue),knee:ball(.073,joint),elbow:ball(.052,joint),hand:ball(.055,white),shoe:mesh(new RoundedBoxGeometry(.225,.105,.132,2,.041),joint)};
+    const limb=(r,m)=>mesh(new T.CapsuleGeometry(r,1,4,12),m);
+    return {
+      side,thigh:limb(.083,ivory),shin:limb(.064,ivory),
+      upper:limb(.057,ivory),lower:limb(.047,ivory),
+      knee:ball(.07,joint),elbow:ball(.051,joint),hand:ball(.048,joint),
+      shoulder:ball(.069,joint),cap:ball(.054,stripe),contact:shade(.42,.24),
+      shoe:mesh(new RoundedBoxGeometry(.227,.113,.134,2,.051),joint)
+    };
   });
   const up=new T.Vector3(0,1,0);
   function segment(obj,a,b){
@@ -51,25 +47,58 @@ export function createRoom(){
     obj.scale.y=d.length()*.94;
     obj.quaternion.setFromUnitVectors(up,d.normalize());
   }
-  const trail=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x008b96,depthTest:false,transparent:true}));
+  const trail=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xf34c17,depthTest:false,transparent:true,depthWrite:false}));
   trail.renderOrder=5;root.add(trail);
-  function setPath(frames){
-    trail.geometry.dispose();
-    trail.geometry=new T.BufferGeometry().setFromPoints(frames.map(p=>new T.Vector3(p.x,p.z,-p.y)));
+  const body=[head,visor,torso,neck,pelvis,floorShade,...sides.flatMap(s=>Object.values(s).filter(o=>o.isMesh))];
+  // The second participant is a visual cue for the unsupported multi-target interval.
+  const second=new T.Group();root.add(second);
+  second.rotation.y=Math.PI;
+  mesh(torso.geometry,ivory,0,1.22,0,second).scale.copy(torso.scale);
+  mesh(head.geometry,ivory,0,1.66,0,second).scale.copy(head.scale);
+  mesh(pelvis.geometry,joint,0,.93,0,second).scale.copy(pelvis.scale);
+  for(const side of [-1,1]){
+    mesh(new T.CapsuleGeometry(.074,.77,4,10),ivory,0,.462,.105*side,second);
+    mesh(new T.CapsuleGeometry(.05,.5,4,10),joint,0,1.19,.239*side,second);
   }
-  function update(index,t){
-    const p=motion(index,t);
+  let cfg,frames,external;
+  function setPath(data,c,imported){
+    cfg=c;frames=data;external=imported;
+    const points=[];
+    for(let i=1;i<data.length;i++){
+      const a=data[i-1],b=data[i];
+      const valid=a.quality==='ok'&&b.quality==='ok'&&a.id===b.id&&b.t-a.t<=.5;
+      for(const p of [a,b])points.push(valid?point(p.x,p.y,p.z):new T.Vector3());
+    }
+    trail.geometry.dispose();
+    trail.geometry=new T.BufferGeometry().setFromPoints(points);
+    trail.visible=c.trail;
+    body.forEach(o=>o.visible=!external);
+    return layout(c);
+  }
+  function update(i,t){
+    if(!cfg)return;
+    const f=frames[i];
+    trail.geometry.setDrawRange(0,i*2);
+    target.visible=f.quality==='ok'&&t-f.t<=.5;
+    if(target.visible)target.position.copy(point(f.x,f.y,f.z));
+    second.visible=!external&&f.quality==='multi';
+    second.position.set(.7+.45*Math.sin(t),0,1.05);
+    if(external)return;
+    const p=pose(cfg,Math.min(t,frames.at(-1).t));
     const {x,y,h,theta,stride}=p;
     const hip=new T.Vector3(x,h,-y);
     const axis=new T.Vector3(Math.sin(theta),Math.cos(theta),0);
     const at=d=>hip.clone().addScaledVector(axis,d);
-    seat.visible=index===0;
+
     pelvis.position.copy(hip);torso.position.copy(at(.29));torso.rotation.z=-theta;
     head.position.copy(at(.728));head.rotation.z=-theta;
     visor.position.copy(head.position).add(new T.Vector3(.088*Math.cos(theta),-.088*Math.sin(theta),0));
     visor.rotation.z=-theta;
-    target.position.copy(at(.245));target.position.z+=.22;
-    shade.position.set(x,.024,-y);
+    neck.position.copy(at(.553));
+    neck.rotation.z=-theta;
+    const grounded=(1-h)*Math.abs(Math.sin(theta));
+    floorShade.position.set((x+p.foot)/2+.18*grounded,.024,-y);
+    floorShade.scale.x=1+grounded;
     for(const s of sides){
       const side=s.side;
       const ankle=new T.Vector3(p.foot+side*stride,.09+(side*stride>0?p.lift:0),-y+side*.105);
@@ -80,17 +109,19 @@ export function createRoom(){
       knee.y=Math.max(.08,knee.y);
       s.knee.position.copy(knee);segment(s.thigh,socket,knee);segment(s.shin,knee,ankle);
       s.shoe.position.copy(ankle).add(new T.Vector3(.042,-.032,0));
-      const shoulder=at(.51);shoulder.z+=side*.224;
-      const angle=p.arm-side*stride*2.3;
+      s.contact.position.set(ankle.x+.04,.025,ankle.z);
+      const shoulder=at(.465);shoulder.z+=side*.211;
+      s.shoulder.position.copy(shoulder);
+      s.cap.position.copy(shoulder);s.cap.position.z+=side*.037;
+      // As a fall reaches the floor, extend the arms instead of shrinking them.
+      const support=Math.acos(T.MathUtils.clamp((shoulder.y-.072)/.545,0,1));
+      const angle=Math.max(p.arm-side*stride*2.3,theta>.8?support:-Math.PI);
       const elbow=shoulder.clone().add(new T.Vector3(.28*Math.sin(angle),-.28*Math.cos(angle),0));
-      const hand=elbow.clone().add(new T.Vector3(.265*Math.sin(angle+.34),-.265*Math.cos(angle+.34),0));
+      const wrist=angle+.34*(1-support/(Math.PI/2));
+      const hand=elbow.clone().add(new T.Vector3(.265*Math.sin(wrist),-.265*Math.cos(wrist),0));
       elbow.y=Math.max(.075,elbow.y);hand.y=Math.max(.065,hand.y);
       s.elbow.position.copy(elbow);s.hand.position.copy(hand);segment(s.upper,shoulder,elbow);segment(s.lower,elbow,hand);
     }
-    trail.geometry.setDrawRange(0,Math.floor(t*20)+1);
-    sweep.rotation.z=t*2.35;
-    const phase=t*.81%1;
-    scan.scale.setScalar(phase*2.5);scan.position.y=3*(1-phase)+.015;
   }
   return {root,update,setPath};
 }

@@ -2,18 +2,41 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>沐安 · AI 智能感知仿真实验室</title>
+<title>沐安 · 3D 仿真与算法验证平台</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./src/lab.css">
+<link rel="stylesheet" href="./src/bench.css">
+<link rel="stylesheet" href="./src/topology.css">
 </head>
-<body data-page="board">
+<body data-page="sense">
 <header>
-  <div class="brand"><svg viewBox="0 0 54 32" aria-hidden="true"><path fill="currentColor" d="M0 28 14 3l11 19 7-12 4 7-7 11h-9l-6-11-6 11zM27 12l5-9h5l14 25h-9L34 14l-3 5z"/></svg>沐安<span>AI 智能感知仿真实验室</span></div>
-  <nav><button data-page="board" data-icon="chip" class="on">硬件总览</button><button data-page="link" data-icon="radio">通信演示</button><button data-page="sense" data-icon="scan">感知仿真</button></nav>
-  <div class="status"><i></i>仿真模式<button data-icon="help" aria-label="模型与仿真说明" id="help"></button></div>
+  <div class="brand"><svg viewBox="0 0 54 32" aria-hidden="true"><path fill="currentColor" d="M0 28 14 3l11 19 7-12 4 7-7 11h-9l-6-11-6 11zM27 12l5-9h5l14 25h-9L34 14l-3 5z"/></svg>沐安<span>仿真与算法验证平台</span></div>
+  <nav><button data-page="sense" data-icon="cube">场景实验</button><button data-page="board" data-icon="chip">硬件总览</button><button data-page="link" data-icon="radio">通信演示</button></nav>
+  <div class="status"><span id="modeNote"></span><button id="loadFile" data-icon="load">导入轨迹</button><button id="save" data-icon="save">导出结果</button><input hidden type="file" accept=".csv,.json" id="file"><button data-icon="help" aria-label="模型与仿真说明" id="help"></button></div>
 </header>
 <main>
   <div id="viewport"><canvas id="world" aria-label="三维实验场景"></canvas>
+    <div class="only labbar">
+      <div class="sceneName">
+        <strong id="origin"></strong>
+        <div class="chooseAction" id="actionSlot" data-icon="chevron"></div>
+        <button id="back" hidden>返回合成实验</button>
+      </div>
+      <div class="viewTools"><label data-icon="cube"><select id="camera" aria-label="切换视角"><option value="iso">自由视角</option><option value="top">俯视</option><option value="front">正视</option><option value="side">侧视</option></select></label>
+        <button data-icon="reset" id="home" title="重置视角"></button><button data-icon="full" id="focus" title="专注场景" aria-pressed="false"></button>
+      </div>
+    </div>
+    <button id="format" class="only" data-icon="file" title="导入格式与接口">数据格式</button>
+    <button id="radarLabel" class="only" title="调整安装参数" hidden><span>HLK-LD6004</span><small></small></button>
+    <div class="only" id="rail" aria-label="实验设置">
+      <button data-icon="person" title="动作与干扰">动作</button>
+      <button data-icon="radar" title="雷达与覆盖">雷达</button>
+      <button data-icon="layout" title="设施布局">设施</button>
+      <button data-icon="tune" title="分析与提示">参数</button>
+    </div>
+    <div class="only" id="measure"><i></i><span>1 m</span></div>
+    <div class="only" id="fileNotice"><span id="message" role="status"></span></div>
+    <div class="only legend"><span id="ratio"></span><span id="blind">盲区</span><span id="pathKey">目标轨迹</span></div>
     <div id="annotations"><svg></svg></div>
     <div id="notice"></div>
     <svg id="axes" viewBox="-48 -48 96 96" aria-hidden="true"></svg>
@@ -23,41 +46,59 @@
       <button data-icon="turn" aria-label="自动旋转" id="turn"></button><b></b>
       <button data-icon="tag" aria-label="切换引线标注" id="tags" class="ink"></button><button data-icon="eye" aria-label="查看商品原图" id="photo"></button>
     </div>
-    <div id="linkOverlay" hidden>
-      <div class="linkTitle"><h2>UART 目标数据传输</h2><p>逻辑链路仿真 · 未连接串口</p></div>
-      <div id="tx"><strong>HLK-LD6004</strong><small>目标坐标输出</small></div>
-      <div id="rx"><strong>ESP32-S3</strong><small>串口接收与解析</small></div>
-      <div class="channel"><span>UART →</span><div><i></i><i></i><i></i></div><small>115200 baud · 演示值</small></div>
-      <div id="packet" class="tray"></div>
+    <div id="linkOverlay" hidden></div>
+    <aside class="only" id="settings" hidden>
+      <h2><span id="settingTitle">实验设置</span><button id="dismiss" data-icon="close" title="关闭设置"></button></h2>
+      <div id="params"></div>
+      <button id="restore" data-icon="reset" title="恢复默认参数">恢复全部默认参数</button>
+    </aside>
+    <div id="views"><button data-view="front" class="on">正面</button><button data-view="back">背面</button><button data-view="explode" data-icon="layers">分层拆解</button></div>
+    <button id="full" data-icon="full" aria-label="全屏切换"></button>
+    <label id="separate" hidden>拆解间距<input id="spread" type="range" min="0" max="100" value="100"><output id="spacing">100%</output></label>
+  </div>
+  <aside id="specimen">
+    <div class="specIntro">
+      <div id="specCode"></div>
+      <h1 id="title"></h1>
+      <p id="partName"></p>
     </div>
-  </div>
-  <div id="tools">
-    <div class="tray" id="models"><button data-device="esp" class="on" data-icon="chip">主控板</button><button data-device="ld" data-icon="radio">毫米波雷达</button></div>
-    <div class="tray" id="views"><button data-view="front" class="on">正面</button><button data-view="back">背面</button><button data-view="explode" data-icon="layers">分层拆解</button></div>
-    <button id="full" class="tray" aria-label="全屏切换" data-icon="full"></button>
-  </div>
-  <div id="scenes" class="tray" hidden></div>
-  <aside id="results" hidden>
-    <div class="row"><h2>目标轨迹</h2><small>仿真 · 米</small></div>
-    <div id="xyz"></div>
-    <div class="row"><strong>目标高度 Z</strong><small>0 – 8 s</small></div>
-    <svg viewBox="0 0 300 104" id="chart" role="img" aria-label="目标高度曲线">
-      <path stroke="#dce5f1" stroke-dasharray="4 4" d="M30 10h262 M30 49h262 M30 88h262"/>
-      <g fill="#678" font-size="11"><text y="14">1.5</text><text y="53">0.75</text><text y="92">0</text></g>
-      <path id="curve" fill="none" stroke="#135cfa" stroke-width="2.5"/><circle id="dot" r="4" fill="#135cfa"/>
-    </svg>
-    <h2>行为判断 <small>合成轨迹规则仿真</small></h2>
-    <ol id="flow"><li>雷达感知<span></span></li><li>数据分析<span></span></li><li>行为判断<span></span></li><li>家属预警<span></span></li></ol>
-    <p id="outcome" aria-live="polite"></p>
+    <div id="models"><button data-device="esp" class="on" data-icon="chip">主控板</button><button data-device="ld" data-icon="radio">雷达</button></div>
+    <dl id="specs"></dl>
+    <div id="detail" hidden><div><strong></strong><small></small></div><p></p><button id="close" data-icon="close" aria-label="关闭器件详情"></button></div>
+    <div class="sourceLinks"><button id="original" data-icon="eye">原图对照</button><button id="source" data-icon="open">建模依据</button></div>
   </aside>
-  <div id="playback" class="tray" hidden>
+  <aside class="only panel" id="monitor">
+    <h2 data-icon="scan">实时数据<small id="frame"></small></h2>
+    <section>
+      <div class="row behavior">行为状态<b id="behavior"></b></div>
+      <div id="coords"></div>
+      <div class="key"><span>高度 m</span><span>速度 m/s</span></div>
+      <canvas id="plot" aria-label="高度与速度时序图"></canvas>
+    </section>
+    <section>
+      <h3 data-icon="chip">算法对照<button id="report">全段报告 ↗</button></h3>
+      <div id="comparison"></div>
+      <small id="score"></small>
+    </section>
+    <section>
+      <h3 data-icon="bell">预警模拟<small>组合规则驱动</small></h3>
+      <div class="alarmRow"><div id="alarm" role="status"></div><button id="sound" title="播放模拟提示音" aria-pressed="false" data-icon="bell">静音</button></div>
+      <div id="ops"><button id="cancel">取消误报</button><button id="helpNow">主动求助</button><button id="ack">家属确认</button><button id="done">已处理</button></div>
+      <small id="faultState"></small>
+    </section>
+  </aside>
+  <div id="playback" hidden>
+    <div class="transport">
     <button id="play" aria-label="播放或暂停"></button><button id="restart" data-icon="reset" aria-label="重新播放"></button>
-    <input aria-label="仿真时间" id="time" type="range" min="0" max="8" step="0.01" value="0"><output id="clock"></output>
+    <button class="only step" id="prevFrame" title="上一帧" data-icon="prev"></button><button class="only step" id="nextFrame" title="下一帧" data-icon="next"></button>
+    <select id="rate" aria-label="播放倍速"><option  value="0.25">0.25×</option><option  value="0.5">0.5×</option><option selected value="1">1×</option><option  value="2">2×</option><option  value="4">4×</option><option  value="8">8×</option></select>
+    </div>
+    <div id="scale"><div id="sampleEnd"></div><div id="ticks"></div><input aria-label="仿真时间" id="time" type="range" min="0" max="8" step="0.01" value="0"><div id="graduations"></div></div>
+    <output id="clock"></output><button class="only" id="end" data-icon="end" title="跳至结束"></button>
   </div>
   <div id="loading" role="status">正在载入仿真模型…</div>
 </main>
-<footer><strong id="title">ESP32-S3 N16R8</strong><div id="hints"></div><button id="source" data-icon="open">建模依据</button></footer>
-<section id="detail" hidden><div><strong></strong><small></small></div><p></p><button id="close" data-icon="close" aria-label="关闭器件详情"></button></section>
+<footer><div id="hints"></div></footer>
 <dialog><div class="row"><h2>模型与仿真说明</h2><button data-icon="close" aria-label="关闭说明"></button></div><div id="info"></div></dialog>
 <script>
   // This must run before importing modules, which browsers can block on file://.

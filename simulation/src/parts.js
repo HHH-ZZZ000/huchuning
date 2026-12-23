@@ -9,15 +9,20 @@ function finish(shader){
     '#include <begin_vertex>','#include <begin_vertex>\npartPosition = position;');
   shader.fragmentShader='varying vec3 partPosition;\n'+shader.fragmentShader.replace(
     '#include <opaque_fragment>', `
-    vec2 st = partPosition.xy;
-    float grain = fract(52.982 * fract(dot(floor(st * 62.),vec2(0.06711056,0.00583715)))) - .5;
-    float brush = fract(sin(dot(floor(st*vec2(2.,53.)),vec2(3.13,78.233)))*4375.14)-.5;
-    float phase = st.x * .47 + st.y * .153 + normal.x * 9.3 + normal.y * 6.7;
-    float softbox = pow(.5 + .5*cos(phase),4.);
-    float shine = pow(.5+.5*cos(phase*2.7+1.),12.);
-    float finish = smoothstep(.29,.78,metalness);
-    outgoingLight *= 1. + grain*.084 + finish*(brush*.093 + .18*cos(phase*.7));
-    outgoingLight += finish * diffuseColor.rgb * (.061 + .36*softbox + .13*shine);
+    vec2 st = partPosition.xy + partPosition.z * vec2(.41,.73);
+    // Fade the grain when it would become smaller than the projected pixel.
+    vec2 footprint = fwidth(st);
+    float grain = fract(52.982 * fract(dot(floor(st * 19.),vec2(.06711056,.00583715)))) - .5;
+    float brush = fract(83.43 * fract(dot(floor(st*vec2(1.7,26.)),vec2(.031,.152)))) - .5;
+    grain *= 1. - smoothstep(.03,.095,max(footprint.x,footprint.y));
+    brush *= 1. - smoothstep(.025,.075,footprint.y);
+    float phase = dot(st,vec2(.32,.094)) + normal.x * 7.3 + normal.y * 4.2;
+    float reflection = cos(phase);
+    float strip = smoothstep(.59,.94,reflection);
+    float finish = smoothstep(.3,.78,metalness);
+    outgoingLight *= .91 + .06*reflection + .09*grain;
+    outgoingLight *= 1. + finish*(.12*brush + .19*reflection);
+    outgoingLight += diffuseColor.rgb * (finish*(.074 + .29*strip) + .048*strip);
     #include <opaque_fragment>`);
 }
 export function pbr(color,metalness=0,roughness=.5){
@@ -26,11 +31,12 @@ export function pbr(color,metalness=0,roughness=.5){
   return m;
 }
 export const mat={
-  black:pbr(0x080b12,.08,.62), epoxy:pbr(0x0e111a,.035,.64), ceramic:pbr(0x997440,.23,.46),
-  tin:pbr(0xb6bdc8,.86,.29), lead:pbr(0x9ba4b4,.8,.36), gold:pbr(0xf0b958,.83,.33),
-  silver:pbr(0xbcc0c7,.79,.34), dark:pbr(0x272d35,.7,.32), mask:pbr(0x030508,.04,.64),
-  route:pbr(0x354250,.24,.44), via:pbr(0x495368,.4,.38), hole:pbr(0x030406,.1,.62),
-  blue:pbr(0x004977,.12,.53), trace:pbr(0x1774a2,.22,.48), deep:pbr(0x062c54,.2,.45),
+  black:pbr(0x08090b,.08,.62), epoxy:pbr(0x15161b,.035,.61), ceramic:pbr(0xb49451,.16,.42),
+  tin:pbr(0xc0c5ca,.91,.23), lead:pbr(0x9fa5ac,.82,.32), gold:pbr(0xfbd794,.84,.28),
+  silver:pbr(0xaeb1b3,.81,.31), dark:pbr(0x292b2c,.7,.34), mask:pbr(0x030406,.05,.51),
+  route:pbr(0x232932,.21,.46), via:pbr(0x353941,.4,.38), hole:pbr(0x030406,.1,.62),
+  blue:pbr(0x005280,.14,.46), trace:pbr(0x06618a,.19,.42), deep:pbr(0x032e55,.2,.45),
+  laminate:pbr(0x8e7248,.06,.76),
   silk:pbr(0xdde2e4,0,.64), white:pbr(0xd9dce0,.04,.38), yellow:pbr(0xd49b0b,0,.45),
   green:pbr(0x0c8054,.23,.42), antenna:pbr(0xa98c42,.68,.4)
 };
@@ -147,7 +153,7 @@ export function passive(parts,base,ao,id,x,y,w,h,d,capacitor,ref){
     box(g,id,mat.tin,side*(length-end)/2,0,d*.48,end,width,d*.96,r);
     box(base,'board',mat.lead,x+side*length*.4*Math.cos(angle),y+side*length*.4*Math.sin(angle),.042,end*1.4,width*1.07,.045,.016,angle);
   }
-  if(!capacitor&&length>=1)mark(g,id,ref,0,0,d+.01,width*.36,'#d9d7ce',0,length*.47);
+  if(ref&&!capacitor&&length>=1)mark(g,id,ref,0,0,d+.01,width*.36,'#d9d7ce',0,length*.47);
   ao.stamp(x,y,w,h,d);
 }
 export function gullWing(g,id,x,y,angle,width,span,height){

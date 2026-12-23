@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
-import {mat,pbr,add,box,ring,disk,group,mark,frame,passive,gullWing,contacts,solder,routing} from './parts.js';
+import {mat,add,box,ring,disk,group,mark,frame,passive,gullWing,contacts,solder,routing} from './parts.js';
 
 const pi=Math.PI;
 const left=['3V3','3V3','RST','4','5','6','7','15','16','17','18','8','3','46','9','10','11','12','13','14','5V','GND'];
@@ -36,9 +36,10 @@ function header(base,rear,pins,ao){
   for(const s of [-1,1])for(let i=0;i<22;i++){
     const x=s*11.78,y=23.86-2.55*i;
     box(pins,'pins',mat.yellow,x,y,-2.68,2.22,2.54,2.43,.27);
+    box(pins,'pins',mat.yellow,x,y,-3.91,1.32,1.32,.2,.085);
     box(pins,'pins',mat.lead,x,y,-5.21,.61,.61,7.69,.048);
     box(pins,'pins',mat.tin,x,y,-9.01,.51,.51,.31,.083);
-    disk(base,'pins',mat.gold,x,y,.044,.9,.07);
+    disk(base,'pins',mat.gold,x,y,.044,.81,.07);
     solder(base,'pins',x,y);
     disk(rear,'pins',mat.gold,-x,y,.043,.94,.059);
     ao.stamp(x,y,1.35,1.35,.7);
@@ -62,7 +63,7 @@ function shield(mod,base,ao,meshes){
     }
   }
   ao.stamp(0,15.97,18,18.1,2.8);
-  const ink='#363f48',z=3.206;
+  const ink='#292e32',z=3.206;
   mark(mod,'shield','ESPRESSIF',.63,23.25,z,1.48,ink);
   // Concentric strokes of the engraved RF insignia.
   for(const r of [.47,.79,1.1]){
@@ -89,6 +90,7 @@ function button(parts,base,ao,id,y){
   box(parts,id,mat.black,x,y,.54,4.88,3.64,.96,.22);
   box(parts,id,mat.tin,x,y,1.06,4.68,3.43,.25,.116);
   disk(parts,id,mat.dark,x,y,1.19,1.42,.12);
+  ring(parts,id,mat.lead,x,y,1.253,1.42,.06);
   disk(parts,id,mat.white,x,y,1.45,1.27,.51,1.16);
   disk(parts,id,mat.silk,x,y,1.735,1.09,.067,1.02);
   for(const s of [-1,1])for(const t of [-1,1]){
@@ -126,12 +128,21 @@ function usb(parts,base,ao,id,x){
     disk(parts,id,mat.lead,x+s*1.84,y+1.33,3.21,.24,.066,.18);
     disk(parts,id,mat.silver,x+s*1.84,y+1.33,3.246,.132,.056);
   }
-  box(parts,id,mat.tin,x,y-3.68,3.211,6.66,.091,.035);
+  // Formed leading edge and folded side lips on the shell.
+  box(parts,id,mat.tin,x,y-3.91,3.211,6.66,.14,.055,.024);
+  box(parts,id,mat.lead,x,y-3.71,3.213,6.66,.064,.029);
+  for(const s of [-1,1]){
+    box(parts,id,mat.lead,x+s*4.25,y,1.64,.047,7.78,.102,.023);
+    box(parts,id,mat.tin,x+s*4.26,y,.62,.07,5.9,.092,.024);
+  }
   ao.stamp(x,y,8.55,8,2.4);
   frame(base,'board',mat.silk,x,-27.92,.055,8.69,8.18,.106);
 }
 export function controller(unit,meshes){
-  const base=unit.layer('board',0),pins=unit.layer('pins',-15),parts=unit.layer('parts',12),mod=unit.layer('module',22);
+  const base=unit.layer('board',0);
+  const pins=unit.layer('pins',-15,[[11.78,23.86],[11.78,-29.69],[-11.78,-29.69]]);
+  const parts=unit.layer('parts',12,[[-5.97,-28.75],[5.35,-28.75],[4,1.89],[-5.9,-13.45]]);
+  const mod=unit.layer('module',22,[[-8.6,23.3],[8.6,23.3],[-8.6,8.25],[8.6,8.25]]);
   box(base,'board',mat.mask,0,-3.4,-.72,25.7,57.6,1.44,.21);
   const rear=group(base,0,0,-1.44);rear.rotation.y=pi;
   const ao=contacts(base,25.55,57.42,0,-3.4,.039,24);unit.occlusion.push(ao);

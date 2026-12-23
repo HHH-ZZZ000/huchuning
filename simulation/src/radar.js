@@ -27,7 +27,7 @@ function traces(g,back){
     for(let i=0;i<4;i++){
       path([[9.06+i*.31,1.1],[9.06+i*.31,2.1],[9.83+i*.31,2.87],[12.55+i*.36,2.87]],.088,true);
       path([[-.34+i*.28,-2.6],[-.34+i*.28,-.88],[.34+i*.28,-.2],[.34+i*.28,1.14]],.068);
-      path([[-16.74,2.55-i*1.27],[-15.98,2.55-i*1.27],[-15.41,1.98-i*1.27],[-13.8,1.98-i*1.27]],.101);
+      path([[-16.1,2.54-i*1.27],[-15.98,2.54-i*1.27],[-15.41,1.98-i*1.27],[-13.8,1.98-i*1.27]],.101);
     }
     for(let i=0;i<3;i++){
       path([[-11.8,1.88+i*.26],[-9.9,1.88+i*.26],[-9.13,1.11+i*.26],[-7.83,1.11+i*.26]],.062,true);
@@ -62,7 +62,7 @@ function traces(g,back){
 }
 function aip(parts,ao){
   const g=group(parts,-4.5,0,0);
-  const dielectric=pbr(0x16583c,.17,.47),copper=pbr(0x92864b,.63,.46);
+  const dielectric=pbr(0x12563e,.14,.39),copper=pbr(0x90864a,.61,.41);
   box(g,'aip',mat.black,0,0,.166,9.72,5.16,.315,.13);
   box(g,'aip',mat.green,0,0,.461,10,5.3,.374,.09);
   box(g,'aip',dielectric,0,0,.642,9.81,5.1,.05,.022);
@@ -80,8 +80,19 @@ function aip(parts,ao){
   ao.stamp(-4.5,0,10,5.3,.83);
 }
 function connector(base,rear,pins,ao){
+  // The STEP board already has 0.6 mm bores. Preserve a clear opening
+  // through both faces rather than covering the cutout with a dark disc.
+  const square=new T.Shape();
+  square.moveTo(-.55,-.55);square.lineTo(.55,-.55);square.lineTo(.55,.55);square.lineTo(-.55,.55);square.closePath();
+  const bore=new T.Path();
+  bore.absarc(0,0,.292,0,2*pi,true);
+  square.holes.push(bore);
+  const firstPad=new T.ShapeGeometry(square,20);
+  const barrel=new T.CylinderGeometry(.292,.292,.84,40,1,true).rotateX(pi/2);
+  const plating=pbr(0xd9a85e,.84,.33);
+  plating.side=T.BackSide;
   for(let i=0;i<5;i++){
-    const y=-2.56+i*1.27,x=16.25;
+    const y=-2.54+i*1.27,x=16.25;
     disk(base,'header',mat.gold,x,y,.042,.497,.079);
     disk(rear,'header',mat.gold,x,-y,.042,.49,.07);
     solder(base,'header',x,y,.584);
@@ -89,12 +100,11 @@ function connector(base,rear,pins,ao){
     box(pins,'header',mat.tin,x,y,2.25,.392,.392,4.42,.042);
     box(pins,'header',mat.lead,x,y,4.47,.32,.32,.16,.069);
     ao.stamp(x,-y,2.31,1.22,1.2);
+    add(base,'board',barrel,plating,-16.5,y,-.383);
     for(const [side,sy] of [[base,y],[rear,-y]]){
-      if(i===4)box(side,'board',mat.gold,-16.74,sy,.047,1.11,1.11,.056,.023);
-      else disk(side,'board',mat.gold,-16.74,sy,.048,.53,.061);
-      disk(side,'board',mat.dark,-16.74,sy,.082,.346,.028);
-      disk(side,'board',mat.hole,-16.74,sy,.1,.269,.022);
-      ring(side,'board',mat.tin,-16.74,sy,.115,.38,.047);
+      if(i===4)add(side,'board',firstPad,mat.gold,-16.5,sy,.037);
+      else ring(side,'board',mat.gold,-16.5,sy,.037,.53,.238);
+      ring(side,'board',mat.antenna,-16.5,sy,.04,.339,.047);
     }
   }
 }
@@ -133,7 +143,10 @@ function other(parts,ao,ref,x,y,w,h,d){
   ao.stamp(x,y,w,h,d);
 }
 export function radar(unit,meshes){
-  const base=unit.layer('board',0),front=unit.layer('parts',5),back=unit.layer('rear',-5),pinLayer=unit.layer('pins',-9);
+  const base=unit.layer('board',0);
+  const front=unit.layer('parts',5,[[-9,2.35],[0,2.35],[-9,-2.35],[0,-2.35],[3.8,-2.35]]);
+  const back=unit.layer('rear',-5,[[-13.7,1.1],[1.24,-.4],[8.687,-1.066]]);
+  const pinLayer=unit.layer('pins',-9,[[16.25,-2.54],[16.25,2.54]]);
   const face=group(base,0,0,.385),rear=group(base,0,0,-.381);
   const a=group(front,0,0,.385),b=group(back,0,0,-.381),pins=group(pinLayer,0,0,-.381);
   for(const g of [rear,b,pins])g.rotation.x=pi;
@@ -141,8 +154,8 @@ export function radar(unit,meshes){
   unit.occlusion.push(ao,shadow);
   add(base,'board',meshes.find(([id])=>id==='Board')[1],mat.blue,-17.5,-3.5,.385);
   for(const s of [-1,1]){
-    box(base,'board',mat.deep,0,s*3.495,0,34.98,.012,.39);
-    box(base,'board',mat.antenna,0,s*3.5,.24,34.98,.012,.047);
+    box(base,'board',mat.laminate,0,s*3.5,0,34.98,.012,.64);
+    box(base,'board',mat.laminate,s*17.5,0,0,.012,7,.64);
   }
   traces(face,false);traces(rear,true);
   aip(a,ao);connector(face,rear,pins,shadow);
