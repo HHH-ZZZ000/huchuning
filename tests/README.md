@@ -7,10 +7,16 @@
 在仓库根目录运行：
 
 ```powershell
-node --test tests/faultReceiver.test.mjs simulation/tests/simulation.test.mjs
+node --test tests/faultReceiver.test.mjs simulation/tests/simulation.test.mjs simulation/tests/experiment.test.mjs
 ```
 
-[故障接收端用例](faultReceiver.test.mjs)检查故障消息去重及乱序处理。[仿真用例](../simulation/tests/simulation.test.mjs)检查五段合成动作、演示时序及适配器隔离。两者均不验证 AI 性能或实际通知送达。
+当前共 17 项，均使用合成输入。
+
+- [故障接收端](faultReceiver.test.mjs) 3 项，检查故障去重、乱序及不同来源的隔离。
+- [基础仿真](../simulation/tests/simulation.test.mjs) 7 项，检查五段合成动作、演示时序及适配器隔离。
+- [场景实验](../simulation/tests/experiment.test.mjs) 7 项，检查轨迹回放与校验、算法对照、标注统计、几何覆盖、异常恢复和预警流程。
+
+这些测试不覆盖浏览器渲染、真实雷达采集、AI 实测性能或实际通知送达。
 
 ## 产品验证条件（非实测结果）
 
