@@ -19,24 +19,40 @@
     <div class="only labbar">
       <div class="sceneName">
         <strong id="origin"></strong>
-        <div class="chooseAction" id="actionSlot" data-icon="chevron"></div>
+        <div class="chooseAction" id="actionSlot">
+          <button id="action" aria-haspopup="listbox" aria-controls="actionList" aria-expanded="false"><span></span><i data-icon="chevron"></i></button>
+          <div id="actionList" role="listbox" aria-label="实验动作" hidden></div>
+        </div>
         <button id="back" hidden>返回合成实验</button>
       </div>
-      <div class="viewTools"><label data-icon="cube"><select id="camera" aria-label="切换视角"><option value="iso">自由视角</option><option value="top">俯视</option><option value="front">正视</option><option value="side">侧视</option></select></label>
-        <button data-icon="reset" id="home" title="重置视角"></button><button data-icon="full" id="focus" title="专注场景" aria-pressed="false"></button>
+      <div class="viewTools">
+        <div id="camera" role="group" aria-label="切换视角">
+          <button data-camera="iso" data-icon="cube" aria-label="自由视角" aria-pressed="true"><span>自由视角</span></button>
+          <button data-camera="top" data-icon="top" aria-label="俯视"><span>俯视</span></button>
+          <button data-camera="front" data-icon="front" aria-label="正视"><span>正视</span></button>
+          <button data-camera="side" data-icon="side" aria-label="侧视"><span>侧视</span></button>
+        </div>
+        <div role="group" aria-label="场景工具">
+          <button data-icon="reset" id="home" aria-label="重置视角"></button>
+          <button data-icon="fit" id="fit" aria-label="适应场景"></button>
+          <button data-icon="full" id="focus" aria-label="专注场景" aria-pressed="false"></button>
+        </div>
       </div>
     </div>
     <button id="format" class="only" data-icon="file" title="导入格式与接口">数据格式</button>
     <button id="radarLabel" class="only" title="调整安装参数" hidden><span>HLK-LD6004</span><small></small></button>
     <div class="only" id="rail" aria-label="实验设置">
-      <button data-icon="person" title="动作与干扰">动作</button>
+      <button data-icon="person" title="实验参数与干扰">动作</button>
       <button data-icon="radar" title="雷达与覆盖">雷达</button>
       <button data-icon="layout" title="设施布局">设施</button>
       <button data-icon="tune" title="分析与提示">参数</button>
     </div>
     <div class="only" id="measure"><i></i><span>1 m</span></div>
     <div class="only" id="fileNotice"><span id="message" role="status"></span></div>
-    <div class="only legend"><span id="ratio"></span><span id="blind">盲区</span><span id="pathKey">目标轨迹</span></div>
+    <div class="only legend">
+      <div id="fieldModes" role="group" aria-label="雷达可视化"></div>
+      <span id="ratio"></span><span id="blind">盲区</span><span id="pathKey">目标轨迹</span>
+    </div>
     <div id="annotations"><svg></svg></div>
     <div id="notice"></div>
     <svg id="axes" viewBox="-48 -48 96 96" aria-hidden="true"></svg>
@@ -48,7 +64,7 @@
     </div>
     <div id="linkOverlay" hidden></div>
     <aside class="only" id="settings" hidden>
-      <h2><span id="settingTitle">实验设置</span><button id="dismiss" data-icon="close" title="关闭设置"></button></h2>
+      <h2><span id="settingTitle">实验设置</span><button id="dismiss" data-icon="close" aria-label="关闭设置"></button></h2>
       <div id="params"></div>
       <button id="restore" data-icon="reset" title="恢复默认参数">恢复全部默认参数</button>
     </aside>

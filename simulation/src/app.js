@@ -59,7 +59,6 @@ function configure(){
   $('#hints').innerHTML=['拖拽旋转','滚轮缩放','右键平移','点击器件查看详情'].map(s=>'<span>'+icon('mouse')+s+'</span>').join('');
   view.configure(page,device,mode);
   if(page==='sense'){
-    $('#camera').value='iso';
     if(bench.ready)seek(bench.current);else bench.rebuild(3.45);
   }else if(page==='link'){t=0;play(true);update()}else play(false);
 }
@@ -93,6 +92,7 @@ function bind(){
     const active=document.body.classList.toggle('focused');
     $('#focus').setAttribute('aria-pressed',active);
     $('#focus').title=active?'显示实时数据':'专注场景';
+    $('#focus').setAttribute('aria-label',$('#focus').title);
   };
   $('#original').onclick=$('#photo').onclick=()=>showInfo(true);
   $('dialog button').onclick=()=>$('dialog').close();

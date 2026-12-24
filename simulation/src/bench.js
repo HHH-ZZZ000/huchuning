@@ -4,35 +4,60 @@ import {createDataset} from './dataset.js';
 import {interruptions,plotPoints,readout} from './readings.js';
 import {bindWorkbook,shortId} from './workbook.js';
 import {createPorts} from './ports.js';
-import {actions as scenarios,defaults,compare,findFrame,alarm,parseRecording,methods,weights} from './experiment.js';
+import {defaults,compare,findFrame,alarm,parseRecording,methods,weights} from './experiment.js';
+import {bindActions,bindFields,bindPresets,scaledDuration} from './selectors.js';
 const $=s=>document.getElementById(s);
 const names=['单阈值','组合规则','时序 AI'];
 const quality={missing:'数据缺失',invalid:'坐标异常',lost:'目标丢失',blocked:'遮挡',multi:'多人 · 识别受限',offline:'雷达失联',blind:'几何盲区',warming:'采样 / 自检',gap:'时间缺口',switch:'目标切换',end:'采集结束'};
 const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—';
 const faultNames={none:'无异常',missing:'数据缺失',invalid:'坐标异常',blocked:'隔断遮挡',lost:'目标丢失',multi:'多人活动',offline:'雷达失联'};
 const controls=[
-  ['动作与干扰',true,['action','实验动作',Object.fromEntries(scenarios.map((v,i)=>[i,v]))],
+  ['实验参数',
     ['pace','动作速度',.6,1.6,.1,'×'],['duration','实验时长',4,24,.05,'s'],
     ['heading','运动方向',-180,180,1,'°'],['startX','起点 ΔX',-1.5,1.5,.05,'m'],['offset','起点 ΔY',-1.5,1.5,.05,'m'],
-    ['fault','异常注入',faultNames],['outage','断网 2–18 s'],['noise','坐标噪声',0,.2,.01,'m']],
-  ['雷达与覆盖',true,['coverage','显示覆盖与盲区'],['mask','盲区模拟丢失'],['rx','安装 X',-2,2,.05,'m'],
+    ['fault','异常注入',faultNames],['noise','坐标噪声',0,.2,.01,'m'],['outage','网络中断 · 2–18 s']],
+  ['雷达与覆盖',['mask','盲区模拟丢失'],['rx','安装 X',-2,2,.05,'m'],
     ['ry','安装 Y',-1.8,1.8,.05,'m'],['rz','高度 Z',1,2.5,.05,'m'],
     ['tilt','俯角',0,90,1,'°'],['yaw','方位角',-180,180,1,'°'],
     ['angle','水平视场',20,140,1,'°'],['vertical','垂直视场',10,140,1,'°'],['range','探测距离',1,6,.1,'m'],['plane','覆盖切面 Z',0,1.8,.1,'m']],
-  ['设施布局',false,['block','隔断阻挡射线'],['screenX','隔断 X',-1.8,1.8,.05,'m'],['screenY','隔断 Y',-1.25,1.25,.05,'m'],
+  ['设施布局',['block','隔断阻挡射线'],['screenX','隔断 X',-1.8,1.8,.05,'m'],['screenY','隔断 Y',-1.25,1.25,.05,'m'],
     ['toiletX','马桶 X',-1.55,.1,.05,'m'],['toiletY','马桶 Y',-.95,.65,.05,'m'],
     ['sinkX','洗手台 X',-1.35,1.35,.05,'m'],['sinkY','洗手台 Y',-1.45,1.45,.05,'m']],
-  ['分析与提示',false,['trail','显示轨迹'],['window','观察窗口',2,5,.5,'s'],
+  ['分析与提示',['trail','显示轨迹'],['window','观察窗口',2,5,.5,'s'],
     ['singleZ','单阈值高度',.15,.8,.05,'m'],['lowZ','组合低位',.15,.8,.05,'m'],
     ['minDrop','最小降幅',.1,1.2,.01,'m'],['hold','低位时长',.05,2,.05,'s'],
     ['descent','下降速度',.01,1,.01,'m/s'],['activity','低位位移上限',.05,1,.01,'m'],
     ['threshold','AI 阈值',.1,.95,.05,''],['wait','取消窗口',10,20,1,'s'],['retry','未确认 30 s 后重试一次']]
 ];
 function control([id,label,min,max,step,unit]){
-  const input=min===undefined?'<input type="checkbox">':typeof min==='object'?
-    '<select>'+Object.entries(min).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select>':
-    '<input type="range" min="'+min+'" max="'+max+'" step="'+step+'"><output data-unit="'+unit+'"></output>';
-  return '<label>'+label+input.replace(/<(input|select)/,'<$1 id="'+id+'"')+'</label>';
+  if(typeof min==='number'){
+    const bounds=`min="${min}" max="${max}" step="${step}"`;
+    return `<div class="quantity"><label for="${id}">${label}</label>
+      <input type="range" id="${id}" ${bounds}>
+      <span><input type="number" aria-label="${label}数值 ${unit}" data-range="${id}" ${bounds}>${unit}</span></div>`;
+  }
+  const input=min===undefined?`<input type="checkbox" id="${id}">`:
+    `<select id="${id}">`+Object.entries(min).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select>';
+  return '<label>'+label+input+'</label>';
+}
+function panel([,...items],index){
+  const fields=Object.fromEntries(items.map(item=>[item[0],control(item)]));
+  const section=(...names)=>names.map(name=>fields[name]).join('');
+  if(index===0)return `
+    <h3>实验预设</h3><div id="presets" role="group" aria-label="实验预设"></div><small id="presetNote"></small>
+    <h3>基础参数</h3>${section('pace','duration','heading','startX','offset')}
+    <small>调速联动时长，可单独调整。方向和起点相对动作初始位置设置。</small>
+    <details id="advanced"><summary>高级参数<small id="advancedState"></small></summary>
+      <h4>观测干扰</h4>${section('fault','noise')}
+      <small>异常作用于动作第 3–5.5 秒，随速度缩放。噪声作用于全段坐标。</small>
+      <h4>通信模拟</h4>${fields.outage}<small>中断期间通知排队，恢复后补发。</small>
+      <h4>几何遮挡</h4><label>盲区模拟丢失<input id="motionMask" type="checkbox"></label>
+      <small>按雷达和隔断设置模拟观测丢失。</small>
+    </details>`;
+  if(index===1)return `<div id="fieldPanel" role="group" aria-label="覆盖模式"></div>
+    <small id="fieldNote"></small>${fields.mask}<h3>雷达安装</h3>${section('rx','ry','rz','tilt','yaw')}
+    <h3>视场与切面</h3>${section('angle','vertical','range','plane')}`;
+  return Object.values(fields).join('');
 }
 function drawMarkers(labels,events,duration){
   const canvas=$('markers'),ctx=canvas.getContext('2d');
@@ -104,14 +129,34 @@ function chart(frames,samples,t,events,spans){
 }
 export function createBench(view,seek,show){
   let c={...defaults},record=null,data,frames,result,actions=[],current=0,duration,source,live=false,spans;
-  $('params').innerHTML=controls.map(([,,...items])=>'<div hidden>'+items.map(control).join('')+'</div>').join('');
+  $('params').innerHTML=controls.map((group,i)=>'<div hidden>'+panel(group,i)+'</div>').join('');
+  let fieldMode='clear';
+  const syncAction=bindActions(id=>{c.action=id;rebuild()});
+  const syncFields=bindFields(mode=>{
+    c.coverage=mode!=='hidden';
+    if(c.coverage)fieldMode=mode;
+    syncFields(mode);
+    view.setFieldMode(mode);
+  });
+  const syncPresets=bindPresets(values=>{
+    Object.assign(c,values);
+    $('advanced').open=values.fault!=='none';
+    rebuild();
+  });
+  $('advanced').ontoggle=()=>{
+    if($('advanced').open){
+      const body=$('params'),details=$('advanced');
+      const offset=details.getBoundingClientRect().top-body.getBoundingClientRect().top;
+      if(offset>0)body.scrollTop+=offset;
+    }
+  };
   const hints=[
-    '异常注入会保留仿真动作并中断观测。选择“无异常”可生成正常观测。速度会按比例调整实验时长，可单独延长观察或截短动作。起点和方向相对动作默认位置调整。',
-    '绿色为切面内的几何覆盖，橙色为盲区。线框按视场与距离裁剪至房间边界，隔断遮挡计入切面计算。未经实测。',
+    '',
+    '覆盖率按当前高度切面估算。仅为几何模拟，未经实测。',
     '设施位置仅影响场景布局、坐姿锚点与隔断射线。未模拟人体碰撞。',
     '调整后即时预览，手动预警操作会重置。在对照报告中运行并保存结果。'
   ];
-  hints.forEach((text,i)=>$('params').children[i].insertAdjacentHTML('beforeend','<p class="instrumentNote">'+text+'</p>'));
+  hints.forEach((text,i)=>{if(text)$('params').children[i].insertAdjacentHTML('beforeend','<p class="instrumentNote">'+text+'</p>')});
   const tools=[...$('rail').children];
   function openTool(index){
     $('settings').hidden=index<0;
@@ -120,26 +165,30 @@ export function createBench(view,seek,show){
       button.setAttribute('aria-expanded',index===i);
       $('params').children[i].hidden=i!==index;
     });
-    $('settings').scrollTop=0;
+    $('params').scrollTop=0;
     view.reframe();
   }
   tools.forEach((b,i)=>b.onclick=()=>openTool(b.getAttribute('aria-expanded')==='true'?-1:i));
   $('radarLabel').onclick=()=>openTool(1);
-  $('editFault').onclick=()=>{openTool(0);$('fault').focus()};
+  $('editFault').onclick=()=>{openTool(0);$('advanced').open=true;$('fault').focus()};
   $('dismiss').onclick=()=>openTool(-1);
-  $('action').setAttribute('aria-label','实验动作');
-  const label=$('action').parentElement;
-  $('actionSlot').append($('action'));label.remove();
   openTool(-1);
   function sync(){
+    syncAction(c.action,!!record);
+    syncPresets(c,!!record);
+    syncFields(c.coverage?fieldMode:'hidden');
+    $('motionMask').checked=c.mask;
+    $('motionMask').disabled=!!record;
     for(const [id,value] of Object.entries(c)){
+      if(id==='action'||id==='coverage')continue;
       const input=$(id);
+      input.disabled=!!record&&['pace','duration','heading','startX','offset','noise','fault','mask'].includes(id);
       if(input.type==='checkbox')input.checked=value;else input.value=value;
       if(input.type==='range'){
-        const out=input.nextElementSibling;
-        out.value=value+out.dataset.unit;
+        const number=input.nextElementSibling.firstElementChild;
+        number.value=value;number.disabled=input.disabled;
+        input.style.setProperty('--fill',(value-input.min)/(input.max-input.min)*100+'%');
       }
-      input.disabled=!!record&&['action','pace','duration','heading','startX','offset','noise','fault','mask'].includes(id);
     }
     $('back').hidden=!record;
   }
@@ -154,7 +203,6 @@ export function createBench(view,seek,show){
     ({frames,source}=data);
     $('origin').textContent=record?source:'仿真 · '+shortId(data.experiment_id);
     $('origin').title=data.data_source+' · '+data.experiment_id;
-    $('actionSlot').hidden=!!record;
     if(!reuseAnalysis)result=compare(frames,c);
     spans=interruptions(frames);
     $('gapNote').hidden=!spans.length;
@@ -162,9 +210,8 @@ export function createBench(view,seek,show){
     $('gapNote').title=spans.slice(0,12).map(s=>describeGap(s)+(s.count?' · '+s.count+' 帧':'')).join('\n');
     lastPoint=null;
     $('radarLabel').querySelector('small').textContent=c.rz+' m · 俯角 '+c.tilt+'°';
-    const ratio=view.setPath(frames,c,!!record);
+    const ratio=view.setPath(frames,c,!!record,c.coverage?fieldMode:'hidden');
     $('ratio').textContent='几何覆盖 '+ratio+'% · 非实测';
-    $('ratio').hidden=$('blind').hidden=!c.coverage;
     $('pathKey').hidden=!c.trail;
     duration=Math.max(c.outage?19:0,frames.at(-1).t+c.wait+1)+(c.retry?30:0);
     drawMarkers(data.labels,result.events.rule,duration);
@@ -177,18 +224,33 @@ export function createBench(view,seek,show){
     refreshAlarms();
     seek(Math.min(at,duration));
   }
-  $('action').oninput=$('params').oninput=e=>{
-    const el=e.target;
+  $('params').onchange=e=>{
+    const number=e.target;
+    if(!number.dataset.range)return;
+    const slider=$(number.dataset.range),before=slider.value;
+    // The original range input clamps and snaps to the same step for both controls.
+    if(Number.isFinite(number.valueAsNumber))slider.value=number.value;
+    number.value=slider.value;
+    if(before!==slider.value)slider.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  $('params').onkeydown=e=>{
+    if(!e.target.dataset.range)return;
+    if(e.key==='Enter')e.target.blur();
+    if(e.key==='Escape'){e.stopPropagation();e.target.value=$(e.target.dataset.range).value;e.target.blur()}
+  };
+  $('params').oninput=e=>{
+    const el=e.target.id==='motionMask'?$('mask'):e.target;
+    if(el!==e.target)el.checked=e.target.checked;
     if(!(el.id in c))return;
     c[el.id]=el.type==='checkbox'?el.checked:el.id==='fault'?el.value:Number(el.value);
-    if(el.id==='pace')c.duration=Math.round(160/c.pace)/20;
-    const display=['coverage','trail','plane'].includes(el.id);
+    if(el.id==='pace')c.duration=scaledDuration(c.pace);
+    const display=['trail','plane'].includes(el.id);
     const analysis=['window','singleZ','lowZ','minDrop','hold','descent','activity','threshold'].includes(el.id);
     const sameData=display||analysis||['wait','outage','retry'].includes(el.id);
     const reuse=!analysis&&(sameData||!!record);
     rebuild(['action','fault'].includes(el.id)?0:current,display,sameData?data:null,reuse);
   };
-  $('restore').onclick=()=>{c={...defaults};rebuild()};
+  $('restore').onclick=()=>{c={...defaults};fieldMode='clear';$('advanced').open=false;$('params').scrollTop=0;rebuild()};
   $('back').onclick=()=>{live=false;record=null;$('message').textContent='';rebuild()};
   $('loadFile').onclick=()=>$('file').click();
   $('file').onchange=async e=>{
@@ -277,8 +339,9 @@ export function createBench(view,seek,show){
   for(const [id,type] of Object.entries({cancel:'cancel',helpNow:'help',ack:'ack',done:'done'})){
     $(id).onclick=()=>{actions.push({type,time:current});refreshAlarms();seek(current)};
   }
-  $('camera').onchange=e=>view.preset(e.target.value);
-  $('home').onclick=()=>{$('camera').value='iso';view.preset('iso')};
+  for(const b of $('camera').children)b.onclick=()=>view.preset(b.dataset.camera);
+  $('home').onclick=()=>view.preset('iso');
+  $('fit').onclick=()=>view.preset('fit');
   $('prevFrame').onclick=()=>{
     const i=findFrame(frames,current);
     seek(frames[Math.max(0,current>frames[i].t+1e-6?i:i-1)].t);
