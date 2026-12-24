@@ -291,7 +291,7 @@ export function createBench(view,seek,show){
   };
   $('format').onclick=()=>show('HLK-LD6004 · 轨迹接口',`<p>仅在本机处理已获授权、已校准的单目标记录。需先按实物固件协议解码，转换至房间中心坐标，X 向右、Y 向后、Z 向上，单位米。原始字节不能直接导入。拖动旋转，右键平移，滚轮缩放。</p>
     <p>导出 CSV 的 experiment_id 为实验编号，timestamp 为原始秒数，elapsed_s 为相对秒数，frame_index 从 0 开始。target_id 为目标编号，x、y、z 单位米，velocity 为相邻三维点的速度（米/秒）。首帧及跨段速度为空，segment_start 标记新段。</p>
-    <p>behavior_label 是实验动作，event_label 为标注区间内 1、区间外 0、无标注留空。single、rule、ai 为逐帧预测，ai_score 是合成模型分数。data_quality 区分 ok、missing 缺失、invalid 异常及下列中断。data_source 区分 SIMULATION 仿真、REAL_RADAR 外部声明、UNVERIFIED 未知，平台不核实设备来源。</p>
+    <p>behavior_label 是实验动作，event_label 为标注区间内 1、区间外 0、无标注留空。single、rule、ai 为逐帧预测，ai_score 是合成模型分数。data_quality 区分 ok、missing 缺失、invalid 异常及下列中断。data_source 区分 SIMULATION 仿真、REAL_RADAR 外部声明、UNVERIFIED 未知，实验室不核实设备来源。</p>
     <p>CSV 示例（合成）或同字段 JSON 数组，亦可重新导入导出文件的轨迹。t 为严格递增的秒数，回放自动归零。最多 10 万帧、24 小时、48 MB。</p>
     <pre>t,x,y,z,id,quality\n0,0,0,1.2,01,ok\n0.1,0,0,1.1,01,ok\n0.2,,,,01,lost</pre>
     <p>有事件标注时导入 JSON 对象，例如 {"frames":[…],"labels":[[2.5,6.0]]}。每对数字表示相对首帧的跌倒起点及匹配截止秒数，区间不能重叠。全段正常使用 []，未标注请省略 labels。</p>

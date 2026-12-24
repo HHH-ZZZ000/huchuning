@@ -1,6 +1,6 @@
-# 沐安 3D 仿真与算法验证平台
+# 沐安 3D 仿真实验室
 
-平台用于检查雷达布局、回放目标轨迹、比较行为识别方法和演练预警流程。产品设计以[《项目产品与技术说明书》](../docs/项目产品与技术说明书.docx)为准。默认使用合成轨迹，也可在本机导入已解码的记录。平台不主动打开串口、上传轨迹或向手机发送通知。
+沐安 3D 仿真实验室用于检查雷达布局、回放目标轨迹、比较行为识别方法和演练预警流程。产品设计以[《项目产品与技术说明书》](../docs/项目产品与技术说明书.docx)为准。默认使用合成轨迹，也可在本机导入已解码的记录。实验室不主动打开串口、上传轨迹或向手机发送通知。
 
 ## 启动
 
@@ -71,7 +71,7 @@ print(df.loc[df["rule"].eq(1), ["frame_index", "timestamp"]].head(1))
 | `timestamp`, `elapsed_s` | 原始采样秒数、相对首帧的秒数。合成数据从 0 起算 |
 | `x`, `y`, `z`, `velocity` | 房间坐标（m）、相邻有效三维点的距离除以时间差（m/s）。首帧和跨段速度为空 |
 | `behavior_label` | 实验脚本标签 WALK、SIT、RISE、BEND、SQUAT、SLIDE、FALL。外部未提供时为 UNKNOWN |
-| `data_source` | SIMULATION 表示仿真，REAL_RADAR 仅代表外部声明，UNVERIFIED 表示来源未知。平台不验证实物身份 |
+| `data_source` | SIMULATION 表示仿真，REAL_RADAR 仅代表外部声明，UNVERIFIED 表示来源未知。实验室不验证实物身份 |
 | `data_quality`, `segment_start` | 帧质量、新连续段起点标记。无效坐标留空 |
 | `event_label`, `onset_timestamp`, `end_timestamp` | 标注闭区间内为 1，区间外为 0，无标注留空。后两列为阳性帧所属事件的起止秒数 |
 | `single`, `rule`, `ai`, `ai_score` | 三种逐帧判断（1 表示阳性）及合成时序模型分数。异常与采样自检阶段留空 |
@@ -118,7 +118,7 @@ print(df.loc[df["rule"].eq(1), ["frame_index", "timestamp"]].head(1))
 
 **实时接入预留接口。** 在场景实验页调用 `window.maRadar.connect(decodeUART)`，通过返回对象的 `ingest(Uint8Array)` 输入字节，调用 `stop()` 停止接入。外部程序负责串口读取，注入的同步解码器负责组帧、校验和坐标转换，并返回带 `source: 'uart'` 的记录数组。页面保留最近 1200 帧。来源标签不证明数据来自实物。
 
-底层 `createPorts({decodeUART, postTargets})` 还预留授权研究数据传输接口。平台未配置上传后端、真实设备协议或通知服务。
+底层 `createPorts({decodeUART, postTargets})` 还预留授权研究数据传输接口。实验室未配置上传后端、真实设备协议或通知服务。
 
 [转换工具](tools/convert.cjs) 仅供重新生成网格。启动时不需要 OCCT 或 STEP 源文件。使用可解析到 `occt-import-js@0.0.23` 的离线工具环境，按雷达、乐鑫模组的顺序传入 STEP 文件路径。脚本校验两个原件的 SHA-256 后才会覆盖对应的压缩网格。不同版次需重新核对网格编号及位号。
 

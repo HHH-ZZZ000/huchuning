@@ -42,14 +42,14 @@ async function start(){
     try{
       server.listen(port,host);
       await once(server,'listening');
-      console.log('MA simulation ready: '+url+'  (Ctrl+C to stop)');
+      console.log('沐安 3D 仿真实验室已启动：'+url+'  (Ctrl+C to stop)');
     }catch(err){
       if(err.code!=='EADDRINUSE')throw err;
       if(!await runningHere(port)){
         console.log('Port '+port+' is occupied by another service. Skipping.');
         continue;
       }
-      console.log('MA simulation already running: '+url);
+      console.log('沐安 3D 仿真实验室已在运行：'+url);
     }
     if(process.argv.includes('--open')&&process.platform==='win32'){
       execFile('cmd.exe',['/d','/c','start',url],{windowsHide:true},err=>{
