@@ -109,10 +109,15 @@ function bind(){
     if(page==='sense'&&e.key==='ArrowLeft')$('#prevFrame').click();
     if(page==='sense'&&e.key==='ArrowRight')$('#nextFrame').click();
   });
-  $('#play').onclick=()=>{if(t>=duration())t=0;play(!playing)};
+  $('#play').onclick=()=>{if(t>=duration()||looping()&&t>=bench.sampleEnd)t=0;play(!playing)};
+  $('#stop').onclick=()=>seek(0);
+  $('#loop').onclick=()=>$('#loop').setAttribute('aria-pressed',!looping());
+  $('#rewind').onclick=()=>seek(Math.max(0,t-1));
+  $('#forward').onclick=()=>seek(Math.min(duration(),t+1));
   $('#restart').onclick=()=>{seek(0);play(true)};
   $('#time').oninput=e=>{play(false);t=Number(e.target.value);update()};
 }
+function looping(){return page==='sense'&&$('#loop').getAttribute('aria-pressed')==='true'}
 let changed=true;
 function ruler(){
   const total=duration();
@@ -125,12 +130,17 @@ function ruler(){
   }).join('');
 }
 function update(){
-  changed=true;
   if(+$('#time').max!==duration()||!$('#graduations').childElementCount)ruler();
   $('#scale').style.setProperty('--progress',100*t/duration()+'%');
   $('#time').value=t;
   $('#clock').value=t.toFixed(2)+' / '+duration().toFixed(2)+' s';
-  if(page==='sense'){index=bench.update(t);return}
+  if(page==='sense'){
+    const before=bench.revision;
+    index=bench.update(t);
+    changed=changed||before!==bench.revision;
+    return;
+  }
+  changed=true;
   const {point}=analyze(frames,t);
   topology.update(t,point);
 }
@@ -138,7 +148,8 @@ let last=performance.now();
 function animate(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
   if(playing&&!document.hidden){
-    t=Math.min(duration(),t+dt*Number($("#rate").value));
+    const next=t+dt*Number($("#rate").value);
+    t=looping()?next%bench.sampleEnd:Math.min(duration(),next);
     update();if(t>=duration())play(false);
   }
   if(page!=='link'||$('#linkOverlay').classList.contains('dual'))view.render(dt,t,index,changed);changed=false;

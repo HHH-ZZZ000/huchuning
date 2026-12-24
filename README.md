@@ -17,7 +17,7 @@
 
 HLK-LD6004 60 GHz 毫米波雷达测试套装 B 通过 UART 输出目标报告。干燥台架使用 CH340 接入电脑，由 Python 解析和回放。端侧计划由 ESP32-S3 N16R8 本地判断，经家庭 Wi-Fi 发送必要的事件摘要。
 
-仓库提供[故障去重参考代码](algorithm/faultReceiver.mjs)和[沐安 3D 仿真与算法验证平台](simulation/README.md)。在 Windows 上双击 [simulation/start.bat](simulation/start.bat) 启动平台。可调整雷达布局、查看估算覆盖与盲区、回放合成或导入的目标轨迹、对照三种算法并导出结果。硬件总览和通信演示分别展示器件结构与模拟预警流程。
+仓库提供[故障去重参考代码](algorithm/faultReceiver.mjs)和[沐安 3D 仿真与算法验证平台](simulation/README.md)。在 Windows 上双击 [simulation/start.bat](simulation/start.bat) 启动平台。场景实验可模拟七种动作、调整雷达几何视场、保存与回放轨迹、对照三种算法、按时间段导出 CSV 或下载完整 JSON。详见[数据字段与 Python 示例](simulation/README.md#csv-与-python)。硬件总览和通信演示分别展示器件结构与模拟预警流程。
 
 平台内的时序模型仅用合成序列训练。导入需要已解码的目标记录，真实雷达采集、实际识别效果、端侧独立运行和手机送达均待验证。说明书第七章的数值均为建议目标。
 

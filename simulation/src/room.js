@@ -41,6 +41,10 @@ export function createRoom(){
     };
   });
   const up=new T.Vector3(0,1,0);
+  const bottle=new T.Group();root.add(bottle);
+  mesh(new T.CylinderGeometry(.046,.052,.15,18),stripe,0,-.015,0,bottle);
+  mesh(new T.CylinderGeometry(.029,.031,.034,18),ivory,0,.077,0,bottle);
+  const pickup=new T.Vector3();
   function segment(obj,a,b){
     const d=b.clone().sub(a);
     obj.position.lerpVectors(a,b,.5);
@@ -50,6 +54,7 @@ export function createRoom(){
   const trail=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xf34c17,depthTest:false,transparent:true,depthWrite:false}));
   trail.renderOrder=5;root.add(trail);
   const body=[head,visor,torso,neck,pelvis,floorShade,...sides.flatMap(s=>Object.values(s).filter(o=>o.isMesh))];
+  const actor=new T.Group();root.add(actor);actor.add(...body);
   // The second participant is a visual cue for the unsupported multi-target interval.
   const second=new T.Group();root.add(second);
   second.rotation.y=Math.PI;
@@ -62,31 +67,44 @@ export function createRoom(){
   }
   let cfg,frames,external;
   function setPath(data,c,imported){
-    cfg=c;frames=data;external=imported;
-    const points=[];
-    for(let i=1;i<data.length;i++){
-      const a=data[i-1],b=data[i];
-      const valid=a.quality==='ok'&&b.quality==='ok'&&a.id===b.id&&b.t-a.t<=.5;
-      for(const p of [a,b])points.push(valid?point(p.x,p.y,p.z):new T.Vector3());
+    cfg=c;external=imported;
+    if(frames!==data){
+      frames=data;
+      const points=new Float32Array((data.length-1)*6);
+      for(let i=1;i<data.length;i++){
+        const a=data[i-1],b=data[i];
+        if(a.quality==='ok'&&b.quality==='ok'&&a.id===b.id&&b.t-a.t<=.5){
+          points.set([a.x,a.z,-a.y,b.x,b.z,-b.y],(i-1)*6);
+        }
+      }
+      trail.geometry.dispose();
+      trail.geometry=new T.BufferGeometry();
+      trail.geometry.setAttribute('position',new T.BufferAttribute(points,3));
     }
-    trail.geometry.dispose();
-    trail.geometry=new T.BufferGeometry().setFromPoints(points);
     trail.visible=c.trail;
-    body.forEach(o=>o.visible=!external);
+    actor.visible=!external;
+    bottle.visible=!external&&c.action===1;
+    if(bottle.visible){
+      const p=pose(c,4/c.pace);
+      // The reaching hand has a vertical upper arm and a slightly flexed wrist.
+      pickup.set(.465*Math.sin(p.theta)+.265*Math.sin(.34),.09,-.211)
+        .applyAxisAngle(up,p.angle).add(new T.Vector3(p.x,0,-p.y));
+    }
     return layout(c);
   }
   function update(i,t){
     if(!cfg)return;
     const f=frames[i];
     trail.geometry.setDrawRange(0,i*2);
-    target.visible=f.quality==='ok'&&t-f.t<=.5;
+    target.visible=f.quality==='ok'&&t-f.t<=.5&&t<=frames.at(-1).t;
     if(target.visible)target.position.copy(point(f.x,f.y,f.z));
     second.visible=!external&&f.quality==='multi';
-    second.position.set(.7+.45*Math.sin(t),0,1.05);
+    second.position.set(.7+.45*Math.sin(f.t),0,1.05);
     if(external)return;
-    const p=pose(cfg,Math.min(t,frames.at(-1).t));
-    const {x,y,h,theta,stride}=p;
-    const hip=new T.Vector3(x,h,-y);
+    const p=pose(cfg,f.t);
+    actor.position.set(p.x,0,-p.y);actor.rotation.y=p.angle;
+    const {h,theta,stride}=p;
+    const hip=new T.Vector3(0,h,0);
     const axis=new T.Vector3(Math.sin(theta),Math.cos(theta),0);
     const at=d=>hip.clone().addScaledVector(axis,d);
 
@@ -97,11 +115,11 @@ export function createRoom(){
     neck.position.copy(at(.553));
     neck.rotation.z=-theta;
     const grounded=(1-h)*Math.abs(Math.sin(theta));
-    floorShade.position.set((x+p.foot)/2+.18*grounded,.024,-y);
+    floorShade.position.set(p.foot/2+.18*grounded,.024,0);
     floorShade.scale.x=1+grounded;
     for(const s of sides){
       const side=s.side;
-      const ankle=new T.Vector3(p.foot+side*stride,.09+(side*stride>0?p.lift:0),-y+side*.105);
+      const ankle=new T.Vector3(p.foot+side*stride,.09+(side*stride>0?p.lift:0),side*.105);
       const socket=hip.clone();socket.z=ankle.z;
       const leg=ankle.clone().sub(socket);
       const bend=Math.sqrt(Math.max(0,.435**2-leg.lengthSq()/4));
@@ -121,6 +139,13 @@ export function createRoom(){
       const hand=elbow.clone().add(new T.Vector3(.265*Math.sin(wrist),-.265*Math.cos(wrist),0));
       elbow.y=Math.max(.075,elbow.y);hand.y=Math.max(.065,hand.y);
       s.elbow.position.copy(elbow);s.hand.position.copy(hand);segment(s.upper,shoulder,elbow);segment(s.lower,elbow,hand);
+    }
+    if(bottle.visible){
+      if(f.t*cfg.pace<4)bottle.position.copy(pickup);
+      else{
+        bottle.position.copy(sides[0].hand.position).applyAxisAngle(up,p.angle).add(actor.position);
+        bottle.position.y=Math.max(.09,bottle.position.y-.04);
+      }
     }
   }
   return {root,update,setPath};

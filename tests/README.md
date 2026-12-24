@@ -10,11 +10,11 @@
 node --test tests/faultReceiver.test.mjs simulation/tests/simulation.test.mjs simulation/tests/experiment.test.mjs
 ```
 
-当前共 17 项，均使用合成输入。
+当前共 28 项，均使用合成输入。
 
 - [故障接收端](faultReceiver.test.mjs) 3 项，检查故障去重、乱序及不同来源的隔离。
 - [基础仿真](../simulation/tests/simulation.test.mjs) 7 项，检查五段合成动作、演示时序及适配器隔离。
-- [场景实验](../simulation/tests/experiment.test.mjs) 7 项，检查轨迹回放与校验、算法对照、标注统计、几何覆盖、异常恢复和预警流程。
+- [场景实验](../simulation/tests/experiment.test.mjs) 18 项，检查七种动作、参数复现、独立视场、CSV 区间与回读、数据质量、算法单跑与对照、指标边界、时序接口及预警流程。曲线回归覆盖缺失注入、无效数值、丢失与恢复、目标切换和末帧读数。
 
 这些测试不覆盖浏览器渲染、真实雷达采集、AI 实测性能或实际通知送达。
 

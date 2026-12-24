@@ -24,6 +24,7 @@ const paths={
  eye:'M2 12Q12-3 22 12 12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
  open:'M14 3h7v7M20 4l-9 9M10 5H4v15h15v-6',
  mouse:'M5 10a7 7 0 0 1 14 0v4a7 7 0 0 1-14 0zM12 3v7M5 10h14',
+ stop:'M6 6h12v12H6z',loop:'M19 7H7a4 4 0 0 0-4 4v2M16 3l4 4-4 4M5 17h12a4 4 0 0 0 4-4v-2M8 13l-4 4 4 4',
  play:'M7 4l12 8-12 8z',pause:'M8 5v14M16 5v14'
 };
 export const icon=name=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';

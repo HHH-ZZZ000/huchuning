@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import {RoundedBoxGeometry} from '../vendor/RoundedBoxGeometry.js';
-import {direction,visible} from './experiment.js';
+import {direction,basis,fieldTest} from './experiment.js';
 export const point=(x,y,z)=>new T.Vector3(x,z,-y);
 
 // Small, local material maps keep the cutaway independent of external assets.
@@ -202,6 +202,30 @@ export function bathroom(root){
   const rays=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x4a973b,transparent:true,opacity:.57,depthWrite:false}));
   field.add(rays);
   const beam=add(field,new T.BufferGeometry(),new T.MeshBasicMaterial({color:0x92da61,transparent:true,opacity:.087,depthWrite:false,side:T.DoubleSide}),0,0,0);
+  // Outline the four sides of the angular field. Clip to the room and range,
+  // independently of the selected height slice and its occlusion estimate.
+  const boundary=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x557943,transparent:true,opacity:.48,depthWrite:false}));
+  field.add(boundary);
+  function outline(c,origin){
+    const [axis,right,up]=basis(c),o=[c.rx,c.ry,c.rz],lines=[];
+    const h=Math.tan(c.angle*Math.PI/360),v=Math.tan(c.vertical*Math.PI/360);
+    function end(x,y){
+      const d=axis.map((a,k)=>a+right[k]*x*h+up[k]*y*v);
+      let k=c.range/Math.hypot(...d);
+      d.forEach((n,i)=>{
+        if(Math.abs(n)>1e-8)k=Math.min(k,((n>0?[2,1.8,2.55]:[-2,-1.8,0])[i]-o[i])/n);
+      });
+      return point(...o.map((a,i)=>a+d[i]*k));
+    }
+    for(const sign of [-1,1]){
+      lines.push(origin,end(sign,-1),origin,end(sign,1));
+      for(let j=-16;j<16;j++){
+        lines.push(end(sign,j/16),end(sign,(j+1)/16),end(j/16,sign),end((j+1)/16,sign));
+      }
+    }
+    lines.push(origin,end(0,0));
+    boundary.geometry.dispose();boundary.geometry=new T.BufferGeometry().setFromPoints(lines);
+  }
   function layout(c){
     toilet.position.copy(point(c.toiletX,c.toiletY,0));
     sink.position.copy(point(c.sinkX,c.sinkY,0));
@@ -209,10 +233,11 @@ export function bathroom(root){
     const origin=point(c.rx,c.ry,c.rz),axis=point(...direction(c));
     radar.position.copy(origin);radar.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);
     field.visible=c.coverage;
-    const lines=[],surface=[];
+    outline(c,origin);
+    const inside=fieldTest(c),lines=[],surface=[];
     let count=0;
     for(let i=0;i<40;i++)for(let j=0;j<36;j++){
-      const x=i/10-1.95,y=j/10-1.75,ok=visible(c,x,y,c.plane);
+      const x=i/10-1.95,y=j/10-1.75,ok=inside(x,y,c.plane);
       cells.setMatrixAt(i*36+j,new T.Matrix4().makeTranslation(x,c.plane+.012,-y));
       cells.setColorAt(i*36+j,new T.Color(ok?0x6fb645:0xe7a670));
       if(ok){
@@ -220,7 +245,7 @@ export function bathroom(root){
         // Mesh boundary of the same discretized visibility test as the grid.
         for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
           const nx=x+dx*.1,ny=y+dy*.1;
-          if(Math.abs(nx)<2&&Math.abs(ny)<1.8&&visible(c,nx,ny,c.plane))continue;
+          if(Math.abs(nx)<2&&Math.abs(ny)<1.8&&inside(nx,ny,c.plane))continue;
           const edge=k=>point(x+.05*(dx+k*dy),y+.05*(dy-k*dx),c.plane+.015);
           surface.push(origin,edge(-1),edge(1));
           if((i+j)%6===0)lines.push(origin,edge(0));
