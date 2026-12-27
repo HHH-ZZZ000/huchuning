@@ -7,7 +7,7 @@
 }
 body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--paper)}
 h1,h2,h3,p,dl,dd{margin:0}
-[hidden],body:not([data-page=sense]) :is(.only,#save,#loadFile),body:not([data-page=board]) :is(#specimen,#zoom,#views,#annotations,#axes,#full,footer,#separate),[data-page=link] #world{display:none!important}
+[hidden],body:not([data-page=sense]) :is(.only,#save,#loadFile),body:not([data-page=board]) :is(#specimen,#zoom,#views,#annotations,#axes,#full,footer,#separate){display:none!important}
 button,input,select{color:inherit;font:inherit;cursor:pointer;margin:0;accent-color:var(--orange)}
 button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;white-space:nowrap;min-height:34px;padding:0 10px;border-radius:5px;font-weight:550;transition:color .16s,background .16s,border-color .16s,transform .16s}
 button:active:not(:disabled){transform:translateY(1px)}
@@ -129,7 +129,7 @@ footer{background:#f5f4ef;border-top:1px solid var(--rule);padding:14px}
  [data-page=board] #viewport{position:relative;inset:auto;width:100%;height:auto;flex:1;min-height:0}
  #views{top:12px}#views button{min-height:28px;font-size:12px;padding:0 7px}#full{right:5px;top:10px}
  .call{font-size:12px;padding:4px;gap:2px;white-space:normal;text-align:left;max-width:25%}
- .call small{font-size:10px;overflow-wrap:anywhere}
+ .call small{font-size:10px;overflow-wrap:anywhere;text-wrap:balance}
  #notice{bottom:64px;right:12px;font-size:10px;max-width:none}
  #viewport:has(#separate:not([hidden])) #notice{bottom:110px}
  #zoom{bottom:9px}#zoom button{padding:0 6px}

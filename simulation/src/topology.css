@@ -139,7 +139,7 @@
 #dual{font-size:12px;color:var(--tp-paper);border:1px solid #696f64;margin-left:16px;min-height:30px}
 #dual:hover,#dual[aria-pressed=true]{background:var(--tp-paper);color:var(--tp-ink)}
 #pair,.dual .tp-map{display:none}
-[data-page=link] .dual #world{display:block!important;pointer-events:none;filter:drop-shadow(0 12px 12px #07090588)}
+.tp-stage #world{pointer-events:none;filter:drop-shadow(0 8px 6px #07090588)}
 .dual #pair{display:block;font:600 clamp(13px,1.4vw,22px) var(--mono);text-align:center}
 #pair span,#pair div{position:absolute;top:84%;left:22%;translate:-50% 0}
 #pair span:last-child{left:78%}

@@ -18,6 +18,9 @@ captures/
 !/data/README.md
 sdkconfig.local
 
+# Local hardware acceptance archives contain host paths and device logs.
+/tests/hardware/ESP32-S3/2026-12-25/MA-S3-Acceptance.zip
+
 # Build output, caches and local editor state
 build/
 dist/

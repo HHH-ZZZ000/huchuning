@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import {hardware} from './hardware.js';
-import {annotations,catalog} from './catalog.js';
+import {annotations,calloutPoints,catalog} from './catalog.js';
 import {createRoom} from './room.js';
 const $=s=>document.querySelector(s);
 const pi=Math.PI;
@@ -202,7 +202,7 @@ export async function createView(select){
     const visible=tags&&view!=='explode'&&spread<.18&&!auto&&key!=='empty'&&Math.abs(Math.cos(x)*Math.cos(y))>.25;
     overlay.style.visibility=visible?'visible':'hidden';
     const notice=$('#notice');
-    notice.textContent=view==='explode'?'分层距离与内部结构为仿真示意':key==='empty'?'背面示意 · 布局与走线待核实':'走线与未核实细节为仿真示意';
+    notice.textContent=view==='explode'?'分层距离与内部结构为仿真示意':'走线与未核实细节为仿真示意';
     if(!visible)return;
     if(side!==key){
       side=key;
@@ -211,7 +211,7 @@ export async function createView(select){
       annotations[key].forEach((list,j)=>list.forEach((id,i)=>{
         const entry=catalog[device][id];
         const el=document.createElement('button');el.className='call';
-        el.innerHTML='<span>'+entry[0]+'</span>'+'<small>'+entry[1]+'</small>';
+        el.innerHTML='<span>'+entry[0]+'</span><small>'+entry[1]+'</small>';
         el.onclick=()=>select(id);overlay.append(el);
         labels.push({id,el,entry,i,j,count:list.length});
       }));
@@ -222,9 +222,7 @@ export async function createView(select){
       const mirror=Math.cos(y)<0;
       const sign=(j?1:-1)*(mirror?-1:1);
       // Project the actual local surface point, including its offset, before screen layout.
-      const surfaceX={antenna:-7.37,bridge:7.02,shield:-7.15};
-      const ax=surfaceX[id]??(horizontal||id==='pins'?a:a+(j?1:-1)*entry[7]*.32);
-      const ay=horizontal&&back?b+(j?1:-1)*entry[8]*.25:b;
+      const [ax,ay]=calloutPoints[id]??[a,horizontal&&back?b+(j?1:-1)*entry[8]*.25:b];
       const [px,py]=project(boards[device].layers[layer],ax,ay,c);
       const active=chosen===id;
       el.classList.toggle('active',active);
@@ -241,7 +239,7 @@ export async function createView(select){
         const gap=Math.min(w*(mobile?.275:.247),scale*12.9+w*.145);
         left=clamp(w/2+sign*gap-(sign>0?0:ew),mobile?4:16,w-ew-(mobile?4:16));
         const extent=Math.min(h-194,scale*59);
-        const row=j?[.09,.36,.54,.745,.965][i]:i/(count-1);
+        const row=j?.09+.875*i/(count-1):i/(count-1);
         cy=h/2+extent*(row-.5);
         const ex=sign>0?left:left+ew,mid=ex+(px-ex)*.42;
         const knee=mid+clamp(px-mid,-25,25);
@@ -294,6 +292,29 @@ export async function createView(select){
     sc.updateProjectionMatrix();
     sun.shadow.normalBias=scale*.008;
   }
+  function frameLink(){
+    const {ld,esp}=boards;
+    if($('#linkOverlay').classList.contains('dual')){
+      ld.root.position.set(-w*.28,h*.04,0);
+      ld.root.scale.setScalar(Math.min(w*.32/35,h*.45/9));
+      esp.root.position.set(w*.28,h*.04,0);
+      esp.root.scale.setScalar(Math.min(w*.24/26,h*.65/65));
+      esp.root.rotation.set(-.1,-.21,0);
+      ld.root.rotation.set(-.22,.04,0);
+      return;
+    }
+    // SVG viewBox scaling, padding and the mobile grid all affect each node.
+    // Convert its origin to orthographic coordinates only when reframing.
+    const rect=canvas.getBoundingClientRect();
+    for(const node of document.querySelectorAll('.tp-map [data-board]')){
+      const id=node.dataset.board,root=boards[id].root;
+      const {a,d,e,f}=node.getScreenCTM();
+      root.position.set(e-rect.left-w/2,h/2-f+rect.top,0);
+      root.scale.setScalar(Math.min(a,d)*(id==='esp'?3.45:6.55));
+    }
+    esp.root.rotation.set(-.44,-.18,-.41);
+    ld.root.rotation.set(-.48,-.12,-.42);
+  }
   function render(dt,time,index,changed){
     if(auto)ty+=dt*.56;
     const ease=1-Math.exp(-dt*10);
@@ -325,12 +346,7 @@ export async function createView(select){
       boards[device].root.scale.setScalar(scale);
       boards[device].explode(spread);
     }else if(page==='link'){
-      boards.ld.root.position.set(-w*.28,h*.04,0);
-      boards.ld.root.scale.setScalar(Math.min(w*.32/35,h*.45/9));
-      boards.esp.root.position.set(w*.28,h*.04,0);
-      boards.esp.root.scale.setScalar(Math.min(w*.24/26,h*.65/65));
-      boards.esp.root.rotation.set(-.1,-.21,0);
-      boards.ld.root.rotation.set(-.22,.04,0);
+      frameLink();
     }else{
       if(moved)frameRoom();
       room.update(index,time);

@@ -144,7 +144,7 @@ export function solder(parent,id,x,y,s=1){
   add(parent,id,geo,mat.tin,x,y,.055);
   box(parent,id,mat.lead,x,y,.515*s+.06,.53*s,.53*s,.24*s,.05*s);
 }
-export function passive(parts,base,ao,id,x,y,w,h,d,capacitor,ref){
+export function passive(parts,base,ao,id,x,y,w,h,d,capacitor,ref,legend=ref){
   const length=Math.max(w,h),width=Math.min(w,h),angle=h>w?Math.PI/2:0;
   const g=group(parts,x,y,.046,angle);g.userData.ref=ref;
   const end=length*.21,r=Math.min(width*.1,d*.16);
@@ -153,7 +153,7 @@ export function passive(parts,base,ao,id,x,y,w,h,d,capacitor,ref){
     box(g,id,mat.tin,side*(length-end)/2,0,d*.48,end,width,d*.96,r);
     box(base,'board',mat.lead,x+side*length*.4*Math.cos(angle),y+side*length*.4*Math.sin(angle),.042,end*1.4,width*1.07,.045,.016,angle);
   }
-  if(ref&&!capacitor&&length>=1)mark(g,id,ref,0,0,d+.01,width*.36,'#d9d7ce',0,length*.47);
+  if(legend&&!capacitor&&length>=1)mark(g,id,legend,0,0,d+.055,width*.36,'#d9d7ce',0,length*.55);
   ao.stamp(x,y,w,h,d);
 }
 export function gullWing(g,id,x,y,angle,width,span,height){

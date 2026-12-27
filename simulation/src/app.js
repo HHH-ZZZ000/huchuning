@@ -39,9 +39,9 @@ function specimen(){
   const esp=device==='esp';
   $('#specCode').textContent=esp?'01   /   CONTROLLER':'02   /   RADAR';
   $('#title').textContent=esp?'ESP32-S3':'HLK-LD6004';
-  $('#partName').textContent=esp?'N16R8 主控开发板':'毫米波雷达 · 测试套装 B';
-  const specs=esp?[['闪存','16 MB'],['PSRAM','8 MB'],['数据接口','UART'],['网络','Wi-Fi']]:
-    [['工作频段','60 GHz'],['输出','目标报告'],['数据接口','UART'],['台架适配器','CH340']];
+  $('#partName').textContent=esp?'微雪 · ESP32-S3-DEV-KIT-N16R8-M':'海凌科 · V1.0 · 测试套装 B';
+  const specs=esp?[['闪存','16 MB'],['PSRAM','8 MB · OPI'],['接口','单 Type-C · USB / UART'],['板框','63.3 × 25.4 mm']]:
+    [['工作频段','58–64 GHz'],['天线','2T2R AiP'],['接口','UART · 5 针'],['板框','35 × 7 mm']];
   $('#specs').innerHTML=specs.map(([key,value])=>'<dt>'+key+'</dt><dd>'+value+'</dd>').join('');
   $('#separate').hidden=mode!=='explode';
   $('#spread').value=100;$('#spacing').value='100%';
@@ -51,6 +51,8 @@ function configure(){
   select('');
   toggle('nav button','page',page);toggle('#models button','device',device);toggle('#views button','view',mode);
   $('#linkOverlay').hidden=page!=='link';
+  const canvas=$('#world'),host=$(page==='link'?'.tp-stage':'#viewport');
+  if(canvas.parentElement!==host)host.prepend(canvas);
   if(page!=='link'&&$('#linkOverlay').classList.contains('dual'))dual(false);
   $('#playback').hidden=page==='board';
   $('#notice').hidden=page!=='board';
@@ -63,17 +65,16 @@ function configure(){
   }else if(page==='link'){t=0;play(true);update()}else play(false);
 }
 function showInfo(photo=false){
-  const file=device==='esp'?'controller':view.isBack()?'radar-back':'radar';
+  const file=(device==='esp'?'controller':'radar')+(view.isBack()?'-back':'');
+  const caption=device==='esp'?'微雪 ESP32-S3-DEV-KIT-N16R8-M 商品图。到货板背面另有圆形「16」贴标。':'HLK-LD6004 测试套装 B 商品图。CH340 和转接线未单独建模。';
   $('dialog h2').textContent=photo?'商品原图对照':'模型与仿真说明';
-  $('#info').innerHTML=photo?'<img alt="用户提供的京东商品参考图" src="./assets/'+file+'.jpg"><p>商品图仅供外观对照。测试套装 B 的 CH340 和转接线未单独建模。</p>':sources;
+  $('#info').innerHTML=photo?'<img alt="'+$('#title').textContent+(view.isBack()?' 背面':' 正面')+'商品参考图" src="./assets/'+file+'.jpg"><p>'+caption+'</p>':sources;
   $('dialog').showModal();
 }
 function dual(on){
-  const canvas=$('#world');
   $('#dual').setAttribute('aria-pressed',on);
   $('#dual').textContent=on?'系统拓扑':'双板视图';
   $('#linkOverlay').classList.toggle('dual',on);
-  $(on?'.tp-stage':'#viewport').prepend(canvas);
   view.reframe();
   if(page==='link')update();
 }
@@ -152,7 +153,8 @@ function animate(now){
     t=looping()?next%bench.sampleEnd:Math.min(duration(),next);
     update();if(t>=duration())play(false);
   }
-  if(page!=='link'||$('#linkOverlay').classList.contains('dual'))view.render(dt,t,index,changed);changed=false;
+  view.render(dt,t,index,changed);
+  changed=false;
   requestAnimationFrame(animate);
 }
 view=await createView(select);

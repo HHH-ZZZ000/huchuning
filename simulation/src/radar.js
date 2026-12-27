@@ -43,6 +43,7 @@ function traces(g,back){
       [1.15,.31,2.77,4.35],[4.02,-1.52,1.88,1.12],[5.42,.43,1.55,2.77],
       [11.65,-1.63,2.35,2.84],[11.99,1.19,1.77,2.21],[14,.48,1.78,5.55]];
     for(const a of zones)frame(g,'board',mat.silk,a[0],a[1],.05,a[2],a[3],.058);
+    mark(g,'board','HLJL',4.16,-2.78,.068,.58,'#effaff',pi,2.52);
     return;
   }
   for(let i=0;i<4;i++){
@@ -57,26 +58,25 @@ function traces(g,back){
   path([[3.7,2.8],[7.29,2.8],[7.68,3.19],[9.69,3.19]],.12,true);
   path([[12,-2],[10.5,-2],[9.68,-2.82],[8.64,-2.82]],.1,true);
   for(const [x,y] of [[-15.3,2.25],[-13.74,.27],[-15.34,-1.72],[-10.13,-1.8],[-10.13,-1.23],[1.23,2.6],[7.86,1.1],[7.86,.51],[10.04,-1.12],[13.14,-1.7],[14.15,-2.4],[9.4,2.62]])via(x,y,.144);
-  mark(g,'board','HLK–LD6004',-12.34,-3.03,.066,.575,'#effaff');
-  mark(g,'board','V1.0',14.13,-3.02,.068,.51,'#effaff');
+  mark(g,'board','HLK-LD6004',-12.84,-3.02,.066,.69,'#effaff',0,5.36);
+  disk(g,'board',mat.silk,-9.94,-2.79,.066,.115,.019);
+  mark(g,'board','V1.0',14.03,-3.02,.068,.65,'#effaff');
 }
 function aip(parts,ao){
   const g=group(parts,-4.5,0,0);
-  const dielectric=pbr(0x12563e,.14,.39),copper=pbr(0x90864a,.61,.41);
+  const dielectric=pbr(0x183d34,.16,.43),mask=pbr(0x086343,.18,.42);
   box(g,'aip',mat.black,0,0,.166,9.72,5.16,.315,.13);
-  box(g,'aip',mat.green,0,0,.461,10,5.3,.374,.09);
+  box(g,'aip',mask,0,0,.461,10,5.3,.374,.09);
   box(g,'aip',dielectric,0,0,.642,9.81,5.1,.05,.022);
-  frame(g,'aip',mat.antenna,0,0,.678,9.68,4.99,.053);
-  // Surface patch motifs follow the visible package. The RF stack is not inferred.
+  frame(g,'aip',mask,0,0,.678,9.75,5.05,.087);
+  // The four patch outlines are visible through green solder mask on V1.0.
   for(const [x,y] of [[-3.35,-1.45],[-1.08,-1.45],[3.37,-1.45],[3.37,.89]]){
-    box(g,'aip',mat.green,x,y,.685,1.93,1.57,.049,.023);
-    frame(g,'aip',copper,x,y,.718,1.75,1.41,.115);
-    box(g,'aip',dielectric,x,y,.708,1.17,.94,.046,.017);
-    for(const s of [-1,1])box(g,'aip',dielectric,x,y+s*.67,.738,.27,.24,.03);
+    frame(g,'aip',mask,x,y,.685,1.98,1.63,.27);
+    for(const s of [-1,1])box(g,'aip',mask,x,y+s*.49,.685,.35,.22,.014);
   }
-  for(let i=0;i<22;i++)disk(g,'aip',mat.antenna,-4.34+i*.415,2.195,.68,.043,.022);
-  for(let i=0;i<4;i++)box(g,'aip',copper,1.12,-2+i*.31,.695,1,.13,.027);
-  mark(g,'aip','U1',-3.99,1.61,.701,.33,'#bbc995');
+  box(g,'aip',mask,-2.99,2.28,.68,3.8,.39,.018);
+  box(g,'aip',mask,-.14,.74,.68,3.93,.19,.018,0,-pi/4);
+  for(let i=0;i<4;i++)box(g,'aip',mask,1.12,-2+i*.33,.695,1.2,.23,.018);
   ao.stamp(-4.5,0,10,5.3,.83);
 }
 function connector(base,rear,pins,ao){
@@ -92,16 +92,17 @@ function connector(base,rear,pins,ao){
   const plating=pbr(0xd9a85e,.84,.33);
   plating.side=T.BackSide;
   for(let i=0;i<5;i++){
-    const y=-2.54+i*1.27,x=16.25;
+    const y=-2.56+i*1.27,x=16.247;
     disk(base,'header',mat.gold,x,y,.042,.497,.079);
     disk(rear,'header',mat.gold,x,-y,.042,.49,.07);
     solder(base,'header',x,y,.584);
-    box(pins,'header',mat.black,x,y,1.13,2.36,1.27,1.98,.195);
-    box(pins,'header',mat.tin,x,y,2.25,.392,.392,4.42,.042);
-    box(pins,'header',mat.lead,x,y,4.47,.32,.32,.16,.069);
+    box(pins,'header',mat.black,x,-y,.88,2.4,1.27,1.7,.18);
+    box(pins,'header',mat.tin,x,-y,2.09,.45,.45,4.18,.042);
+    box(pins,'header',mat.lead,x,-y,4.33,.35,.35,.3,.069);
     ao.stamp(x,-y,2.31,1.22,1.2);
-    add(base,'board',barrel,plating,-16.5,y,-.383);
-    for(const [side,sy] of [[base,y],[rear,-y]]){
+    const holeY=-2.54+i*1.27;
+    add(base,'board',barrel,plating,-16.5,holeY,-.383);
+    for(const [side,sy] of [[base,holeY],[rear,-holeY]]){
       if(i===4)add(side,'board',firstPad,mat.gold,-16.5,sy,.037);
       else ring(side,'board',mat.gold,-16.5,sy,.037,.53,.238);
       ring(side,'board',mat.antenna,-16.5,sy,.04,.339,.047);
@@ -112,9 +113,9 @@ function chip(parts,ao,ref,x,y,w,h,depth){
   const qfn=ref==='U4',angle=qfn?pi/4:0,id=ref.toLowerCase();
   const a=qfn?3:w,b=qfn?3:h,z=qfn?.59:depth;
   const g=group(parts,x,y,0,angle);
-  const sides=qfn?4:2,n=qfn?6:4;
+  const sides=qfn?4:2,n=qfn?6:ref==='U2'?3:4;
   for(let i=0;i<sides;i++){
-    const side=group(g,0,0,0,(i*(4/sides)+1)*pi/2);
+    const side=group(g,0,0,0,(i*(4/sides)+(ref==='U2'?0:1))*pi/2);
     for(let k=0;k<n;k++){
       const offset=(k-(n-1)/2)*a/n*.88;
       if(qfn){
@@ -128,7 +129,7 @@ function chip(parts,ao,ref,x,y,w,h,depth){
   const top=.122+z;
   disk(g,id,mat.hole,-a*.35,b*.34,top,.106,.018);
   disk(g,id,mat.dark,-a*.35,b*.34,top+.013,.069,.012);
-  mark(g,id,ref,0,0,top,.46,'#e3e4de');
+  if(ref==='U3')mark(g,id,'ZB25VQ80',0,0,top,.36,'#a8abb0',pi/2,2.38);
   ao.stamp(x,y,a,b,z,angle);
 }
 function other(parts,ao,ref,x,y,w,h,d){
@@ -139,7 +140,7 @@ function other(parts,ao,ref,x,y,w,h,d){
   box(g,id,clock?mat.gold:mat.dark,0,0,d*.63,w*.97,h*.963,d*.55,.118);
   box(g,id,clock?mat.silver:mat.epoxy,0,0,d*.91,w*.894,h*.86,.16,.074);
   if(clock)frame(g,id,mat.lead,0,0,d*.91+.083,w*.76,h*.75,.033);
-  mark(g,id,ref,0,0,d*.91+.094,.43,clock?'#263541':'#d9d9de');
+  if(!clock)box(g,id,mat.lead,0,0,d*.91+.096,w*.8,h*.53,.062,.026);
   ao.stamp(x,y,w,h,d);
 }
 export function radar(unit,meshes){
@@ -164,17 +165,21 @@ export function radar(unit,meshes){
     if(/^U\d+$/.test(ref))chip(b,shadow,ref,x,-y,w,h,d);
     else if(/^[YL]\d+$/.test(ref))other(b,shadow,ref,x,-y,w,h,d);
     else if(/^[RC]\d+$/.test(ref)){
-      passive(isBack?b:a,isBack?rear:face,isBack?shadow:ao,'passive',x,isBack?-y:y,w,h,d,ref[0]==='C',ref);
+      passive(isBack?b:a,isBack?rear:face,isBack?shadow:ao,'passive',x,isBack?-y:y,w,h,d,ref[0]==='C',ref,'');
       if(!isBack)frame(face,'board',mat.silk,x,y,.064,w+.28,h+.29,.07);
     }else if(['LED1','D1','ANT1'].includes(ref)){
       const id={D1:'d1',LED1:'led',ANT1:'ant'}[ref];
       frame(face,'board',mat.silk,x,y,.055,w+.39,h+.3,.087);
       box(a,id,mat.tin,x,y,.205,w,h,.32,.087);
       box(a,id,ref==='ANT1'?mat.black:mat.white,x,y,.34,w*.74,h,d*.8,.078);
-      if(ref!=='ANT1'){
-        box(a,id,mat.gold,x,y,.351+d*.4,w*.46,h*.67,.05,.021);
-        box(a,id,mat.white,x,y,.396+d*.4,w*.35,h*.56,.073,.032);
-        disk(a,id,mat.green,x-.1,y,.44+d*.4,.082,.022);
+      if(ref==='ANT1'){
+        box(a,id,mat.white,x+w*.18,y,.35+d*.4,w*.35,h,.053,.02);
+      }else{
+        box(a,id,mat.silk,x,y,.396+d*.4,w*.47,h*.68,.084,.032);
+        if(ref==='D1'){
+          box(a,id,mat.black,x,y,.45+d*.4,.33,.34,.052);
+          box(a,id,mat.green,x-.54,y+.27,.4+d*.4,.15,.3,.045);
+        }
       }
       ao.stamp(x,y,w,h,.74);
     }else{
